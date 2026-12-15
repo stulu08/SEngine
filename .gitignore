@@ -11,6 +11,10 @@ __pycache__/
 *.vcxproj.user 
 *.csproj
 
+# Installers downloaded by setup.bat
+Dependencies/Mono/
+Dependencies/VulkanSDK/
+
 # Engine intermediate
 bin/
 bin-int/
