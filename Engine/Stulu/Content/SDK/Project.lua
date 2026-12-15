@@ -115,9 +115,6 @@ project "Managed Assembly"
 
 	filter {}
 
--- The editor builds the native assembly only when this project file exists
-os.remove(cacheDir .. "/Native Assembly.vcxproj")
-
 if #os.matchfiles(assetDir .. "/**.cpp") > 0 then
 	project "Native Assembly"
 		kind "SharedLib"
@@ -143,6 +140,9 @@ if #os.matchfiles(assetDir .. "/**.cpp") > 0 then
 			assetDir,
 			assetDir .. "/Include"
 		}
+else
+	-- The editor builds and loads the native assembly only when its project file exists
+	os.remove(cacheDir .. "/Native Assembly.vcxproj")
 end
 
 project "Runtime"

@@ -10,6 +10,7 @@ namespace Editor {
 		virtual void DrawImGui() override;
 	private:
 
+		void DrawProject();
 		void DrawPhysics();
 		void DrawGraphics();
 
@@ -17,6 +18,7 @@ namespace Editor {
 		void DrawFogSettings(Stulu::FogSettings& settings);
 
 		Stulu::Scene* m_scene = nullptr;
+		std::vector<std::string> m_scenes;
 	};
 }
 

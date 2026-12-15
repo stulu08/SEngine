@@ -25,24 +25,10 @@ namespace Editor {
 		static inline void Clear() {
 			s_entries.clear();
 		}
+		// Can be called from any thread, the entry is shown with the next update
 		static inline void AddEntry(LogEntry&& entry) {
-			if ((uint32_t)entry.level >= (uint32_t)Stulu::Log::Level::error)
-				s_alert = true;
-
-
-			switch (entry.level)
-			{
-			case Stulu::Log::Level::error:
-				ImGui::InsertNotification({ ImGuiToastType::Error, 3000, entry.msg.c_str() });
-				break;
-			case Stulu::Log::Level::critical:
-				ImGui::InsertNotification({ ImGuiToastType::Error, 3000, entry.msg.c_str() });
-				break;
-			default:
-				break;
-			}
-
-			s_entries.push_back(std::move(entry));
+			std::lock_guard lock(s_pendingMutex);
+			s_pending.push_back(std::move(entry));
 		}
 
 		bool IsClearOnPlay() const {
@@ -50,6 +36,8 @@ namespace Editor {
 		}
 	private:
 		static std::vector<LogEntry> s_entries;
+		static std::vector<LogEntry> s_pending;
+		static std::mutex s_pendingMutex;
 		static bool s_alert;
 
 		bool m_showInfo : 1;

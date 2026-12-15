@@ -4,9 +4,8 @@ namespace Editor {
 	Project::Project(const std::string& folder)
 		: m_path(folder), m_compiler(m_path, GetCachePath()) {
 
-		size_t lastS = m_path.find_last_of("/\\");
-		lastS = lastS == std::string::npos ? 0 : lastS + 1;
-		m_name = m_path.substr(lastS, m_path.size() - lastS);
+		m_settings.Name = std::filesystem::path(m_path).filename().string();
+		m_settings.Load(GetConfigPath() + "/Project.ini");
 	}
 	bool Project::Compile(bool includeRuntime) {
 		return m_compiler.Compile(StandartBuildConfig, includeRuntime);

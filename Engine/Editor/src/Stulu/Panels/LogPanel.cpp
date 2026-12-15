@@ -5,6 +5,8 @@ using namespace Stulu;
 
 namespace Editor {
 	std::vector<LogEntry> LogPanel::s_entries;
+	std::vector<LogEntry> LogPanel::s_pending;
+	std::mutex LogPanel::s_pendingMutex;
 	bool LogPanel::s_alert = false;
 
 	LogPanel::LogPanel()
@@ -15,6 +17,19 @@ namespace Editor {
 	}
     
     void LogPanel::Update() {
+        std::vector<LogEntry> pending;
+        {
+            std::lock_guard lock(s_pendingMutex);
+            pending.swap(s_pending);
+        }
+        for (LogEntry& entry : pending) {
+            if (entry.level >= Stulu::Log::Level::error) {
+                s_alert = true;
+                ImGui::InsertNotification({ ImGuiToastType::Error, 3000, "%s", entry.msg.c_str() });
+            }
+            s_entries.push_back(std::move(entry));
+        }
+
         if (s_alert) {
             //ImGui::SetWindowFocus(GetDisplayName().c_str());
             s_alert = false;
