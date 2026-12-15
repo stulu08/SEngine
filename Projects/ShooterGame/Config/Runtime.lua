@@ -37,25 +37,23 @@ project "Runtime"
 		"%{AssetDir}",
 		"%{AssetDir}/Include",
 
-		"%{Dependencies}",
-		"%{IncludeDir.Stulu}",
-		"%{IncludeDir.spdlog}",
-		"%{IncludeDir.glm}",
-		"%{IncludeDir.entt}",
-		"%{IncludeDir.yaml_cpp}",
-		"%{IncludeDir.ImGui}"
+		"%{SdkDir}",
+		"%{SdkIncludeDir.Stulu}",
+		"%{SdkIncludeDir.spdlog}",
+		"%{SdkIncludeDir.glm}",
+		"%{SdkIncludeDir.entt}",
+		"%{SdkIncludeDir.yaml_cpp}",
+		"%{SdkIncludeDir.ImGui}"
 	}
 	
 	links {
 		"Native Assembly",
-		"%{Library.Stulu}",
-
-		"ImGui",
-		"yaml-cpp"
+		"%{SdkLibrary.Stulu}",
+		"%{SdkLibrary.yaml_cpp}"
 	}
 	
 	libdirs {
-		"%{LibraryDir.StuluNative}"
+		"%{SdkLibraryDir.StuluNative}"
 	}
 
 	prebuildcommands {
@@ -64,20 +62,18 @@ project "Runtime"
 
 	postbuildcommands {
 		"{MKDIR} \"" .. RuntimeBuildDir .. "\"",
-		-- copy discord game sdk dll
-		"{COPYFILE} \"%{LibraryDir.Discord}/%{Library.Discord}\" \"".. RuntimeBuildDir .. "/%{Library.Discord}\"",
 		-- copy Stulu.dll
-		"{COPYFILE} \"%{LibraryDir.StuluNative}/%{Library.StuluDynamic}\" \"" .. RuntimeBuildDir .. "/%{Library.StuluDynamic}\"",
+		--"{COPYFILE} \"%{SdkLibraryDir.StuluNative}/%{SdkLibrary.StuluDynamic}\" \"" .. RuntimeBuildDir .. "/%{SdkLibrary.StuluDynamic}\"",
 		-- copy engine files
-		"{COPYDIR} \"%{ProjectDir.Stulu}/LooseFiles\" \"" .. RuntimeBuildDir .. "\"",
+		--"{COPYDIR} \"%{ProjectDir.Stulu}/LooseFiles\" \"" .. RuntimeBuildDir .. "\"",
 		-- copy Managed Assembly
-		"{COPYDIR} \"%{cfg.targetdir}/../Managed\" \"".. RuntimeBuildDir .. "/Data/Stulu/Managed\"",
+		--"{COPYDIR} \"%{cfg.targetdir}/../Managed\" \"".. RuntimeBuildDir .. "/Data/Stulu/Managed\"",
 		-- copy Native Assembly
-		"{COPYDIR} \"%{cfg.targetdir}/../Native\" \"".. RuntimeBuildDir .. "\"",
+		--"{COPYDIR} \"%{cfg.targetdir}/../Native\" \"".. RuntimeBuildDir .. "\"",
 		-- copy Runtime Binaries
-		"{COPYDIR} \"%{cfg.targetdir}/\" \"".. RuntimeBuildDir .. "\"",
+		--"{COPYDIR} \"%{cfg.targetdir}/\" \"".. RuntimeBuildDir .. "\"",
 		-- copy Assets
-		"{COPYDIR} \"".. AssetDir .. "/\" \"".. RuntimeBuildDir .. "\"/Data/Assets",
+		--"{COPYDIR} \"".. AssetDir .. "/\" \"".. RuntimeBuildDir .. "\"/Data/Assets",
 	}
 
 

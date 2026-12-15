@@ -31,24 +31,23 @@ project "Native Assembly"
 		"%{AssetDir}",
 		"%{AssetDir}/Include",
 
-		"%{Dependencies}",
-		"%{IncludeDir.Stulu}",
-		"%{IncludeDir.spdlog}",
-		"%{IncludeDir.glm}",
-		"%{IncludeDir.entt}",
-		"%{IncludeDir.yaml_cpp}",
-		"%{IncludeDir.ImGui}"
+		"%{SdkDir}",
+		"%{SdkIncludeDir.Stulu}",
+		"%{SdkIncludeDir.spdlog}",
+		"%{SdkIncludeDir.glm}",
+		"%{SdkIncludeDir.entt}",
+		"%{SdkIncludeDir.yaml_cpp}",
+		"%{SdkIncludeDir.ImGui}"
 	}
 	
 	links {
-		"%{Library.Stulu}",
-
-		"ImGui",
+		"%{SdkLibrary.Stulu}",
+		"%{SdkLibrary.yaml_cpp}",
 		"yaml-cpp"
 	}
 	
 	libdirs {
-		"%{LibraryDir.StuluNative}",
+		"%{SdkLibraryDir.StuluNative}",
 	}
 
 	filter "system:windows"
