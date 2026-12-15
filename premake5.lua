@@ -1,5 +1,6 @@
 include "./Dependencies/premake/premake_customization/solution_items.lua"
 include "./Dependencies/premake/premake_customization/generate_doc.lua"
+include "./Dependencies/premake/premake_customization/slnx_csharp_platform.lua"
 
 workspace "Stulu"
 	startproject "Editor"
@@ -9,10 +10,7 @@ workspace "Stulu"
 		"Release",
 		"Dist"
 	}
-	flags
-	{
-		"MultiProcessorCompile"
-	}
+	multiprocessorcompile "On"
 	solution_items 
 	{
 		"premake5.lua",
@@ -32,7 +30,7 @@ workspace "Stulu"
 		defines     "NDEBUG"
 
 	filter { "system:windows", "configurations:Dist", "toolset:not mingw" }
-		flags		{ "LinkTimeOptimization" }
+		linktimeoptimization "On"
 	
 	filter "action:vs*"
 		linkoptions {

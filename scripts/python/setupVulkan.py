@@ -11,7 +11,7 @@ from urllib.request import urlopen
 
 class VulkanConfiguration:
     requiredVulkanVersion = "1.3."
-    latesVulkanVersion = "1.3.290.0"
+    latesVulkanVersion = "1.3.296.0"
     vulkanDirectory = "./Dependencies/VulkanSDK"
 
     @classmethod
