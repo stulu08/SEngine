@@ -9,7 +9,7 @@ namespace Editor {
 	public:
 		Project(const std::string& folder);
 
-		bool Compile(bool includeRuntime = false);
+		bool Compile(bool includeRuntime = false) const;
 		bool HasNativeAssembly() const { return m_compiler.HasNativeAssembly(); }
 		// Returns the path of a copy to load, so the original can be rebuilt while the editor is running.
 		// Empty when the project has no native assembly.

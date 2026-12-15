@@ -22,7 +22,7 @@ namespace Editor {
 		ProjectCompiler(const std::string& projectPath, const std::string& cachePath)
 			: m_project(projectPath), m_cache(cachePath) {}
 
-		bool Compile(BuildConfiguration config, bool includeRuntime);
+		bool Compile(BuildConfiguration config, bool includeRuntime) const;
 		// projects without C++ code have no native assembly
 		bool HasNativeAssembly() const;
 	private:

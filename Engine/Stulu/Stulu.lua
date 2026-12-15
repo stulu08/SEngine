@@ -111,7 +111,7 @@ project "Stulu"
 		-- runtime data
 		sync_folder("%{ProjectDir.Stulu}/src/Shader", EngineOutputDir .. "/Data/Stulu/Shader", nil, {
 			mirror = true,
-			exclude_folders = { EngineOutputDir .. "/Data/Stulu/Shader/Stulu/Editor" }
+			exclude_folders = { "Editor" }
 		}),
 		sync_folder("%{ProjectDir.ScriptCore}/bin/" .. outputdir, EngineOutputDir .. "/Data/Stulu/Managed", nil, mirror),
 		sync_folder("%{physxDir}/loader/" .. outputdir, EngineOutputDir .. "/Data/PhysX", nil, mirror),
@@ -124,7 +124,7 @@ project "Stulu"
 
 		-- sdk
 		sync_folder("%{Dependencies}/premake", EngineOutputDir .. "/SDK/Premake", { "premake5.exe" }, { recursive = false }),
-		sync_folder("%{Dependencies}/premake/premake_customization", EngineOutputDir .. "/SDK/Premake", { "slnx_csharp_platform.lua" }),
+		sync_folder("%{Dependencies}/premake/premake_customization", EngineOutputDir .. "/SDK/Premake", { "slnx_csharp_platform.lua", "sync_folder.lua" }),
 		sync_folder("%{cfg.targetdir}", EngineOutputDir .. "/SDK/Native", { "Stulu.lib", "Stulu.pdb" }, { recursive = false }),
 		sync_folder("%{ProjectDir.yaml_cpp}/bin/" .. outputdir .. "/yaml-cpp", EngineOutputDir .. "/SDK/Native", { "yaml-cpp.lib", "yaml-cpp.pdb" }),
 		sync_folder("%{ProjectDir.ScriptCore}/bin/" .. outputdir, EngineOutputDir .. "/SDK/Managed", nil, mirror),

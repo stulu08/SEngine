@@ -51,6 +51,8 @@ The Stulu Engine is an 3D and 2D Game Engine which is write with the tutorial se
 
 - `Config/Project.ini` contains name, publisher and start scene, they can be changed in the editor under Settings > Project
 
+- `Runtime` contains the entry point of the game, window, application settings and start up can be changed there in code
+
 - `premake5.lua` only includes the build rules of the installed engine, see [ADR 001](docs/adr/001-build-rules-belong-to-the-sdk.md)
 
 - The editor compiles scripts and C++ code when it opens the project, this requires Visual Studio 2022 or newer with the C++ and .NET desktop workloads
@@ -62,9 +64,9 @@ The Stulu Engine is an 3D and 2D Game Engine which is write with the tutorial se
 
 - Select a start scene in Settings > Project
 
-- Click File > Build Game
+- Click File > Build Game, or build and start the `Runtime` project of the generated `Assembly` solution in Visual Studio, it has to use the same configuration as the editor
 
-- The finished game is in the `Build` folder of the project, it uses the same configuration as the editor
+- The finished game is in the `Build` folder of the project
 
 - Other computers need the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe) to run it, games built with the Debug configuration only run on computers with Visual Studio
 

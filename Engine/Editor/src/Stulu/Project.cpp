@@ -7,7 +7,7 @@ namespace Editor {
 		m_settings.Name = std::filesystem::path(m_path).filename().string();
 		m_settings.Load(GetConfigPath() + "/Project.ini");
 	}
-	bool Project::Compile(bool includeRuntime) {
+	bool Project::Compile(bool includeRuntime) const {
 		return m_compiler.Compile(StandartBuildConfig, includeRuntime);
 	}
 

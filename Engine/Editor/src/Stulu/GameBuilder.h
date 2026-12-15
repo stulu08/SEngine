@@ -4,7 +4,7 @@
 #include <future>
 
 namespace Editor {
-	// Builds a project into a folder that runs without the editor
+	// Builds the runtime of a project, its build rules assemble a folder that runs without the editor
 	class GameBuilder {
 	public:
 		// Builds in the background from the files on disk, unsaved changes are not included
@@ -14,8 +14,6 @@ namespace Editor {
 
 		bool IsBuilding() const { return m_result.valid(); }
 	private:
-		static bool Build(Project project);
-
 		std::future<bool> m_result;
 		std::string m_outputPath;
 	};

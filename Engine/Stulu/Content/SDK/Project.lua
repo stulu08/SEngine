@@ -8,16 +8,30 @@ newoption {
 }
 
 include "Premake/slnx_csharp_platform.lua"
+include "Premake/sync_folder.lua"
 
 local sdkDir = _SCRIPT_DIR
+local engineDir = path.getdirectory(sdkDir)
 local rootDir = _MAIN_SCRIPT_DIR
 local assetDir = rootDir .. "/Assets"
+local runtimeDir = rootDir .. "/Runtime"
+local buildDir = rootDir .. "/Build"
 local cacheDir = rootDir .. "/Compiler"
 local outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+local binariesDir = rootDir .. "/Data/" .. outputdir
+
+local projectFile = rootDir .. "/Config/Project.ini"
+local hasNativeAssembly = #os.matchfiles(assetDir .. "/**.cpp") > 0
+
+local function game_name()
+	local settings = "\n" .. (io.readfile(projectFile) or "")
+	local name = settings:match("\nName=([^\r\n]+)") or "Game"
+	return (name:gsub('[<>:"/\\|?*%%]', "_"))
+end
 
 local function project_dirs(folder)
 	location (cacheDir)
-	targetdir (rootDir .. "/Data/" .. outputdir .. "/" .. folder)
+	targetdir (binariesDir .. "/" .. folder)
 	objdir (cacheDir .. "/" .. outputdir .. "/" .. folder)
 end
 
@@ -115,7 +129,7 @@ project "Managed Assembly"
 
 	filter {}
 
-if #os.matchfiles(assetDir .. "/**.cpp") > 0 then
+if hasNativeAssembly then
 	project "Native Assembly"
 		kind "SharedLib"
 		targetname "NativeAssembly"
@@ -145,14 +159,55 @@ else
 	os.remove(cacheDir .. "/Native Assembly.vcxproj")
 end
 
+-- The entry point of the game. Building it assembles the finished game in the build folder.
 project "Runtime"
 	kind "ConsoleApp"
-	targetname "Runtime"
+	targetname (game_name())
 	project_dirs "Runtime"
 	native_settings()
-	debugdir (rootDir .. "/Build")
+	fastuptodate "Off"
+	dependson "Managed Assembly"
+	debugdir (buildDir)
+	debugcommand (buildDir .. "/" .. game_name() .. ".exe")
 
-	files { sdkDir .. "/Runtime/**.cpp" }
+	defines "ST_RUNTIME"
+	files {
+		runtimeDir .. "/**.c",
+		runtimeDir .. "/**.cpp",
+		runtimeDir .. "/**.h",
+		runtimeDir .. "/**.inl",
+		runtimeDir .. "/**.hpp"
+	}
+	includedirs {
+		runtimeDir,
+		runtimeDir .. "/Include"
+	}
+
+	postbuildcommands {
+		sync_folder(engineDir .. "/Data", buildDir .. "/Data", nil, {
+			exclude_folders = { "vswhere", "Editor" }
+		}),
+		sync_folder(engineDir .. "/Licenses", buildDir .. "/Licenses"),
+		sync_folder(engineDir, buildDir, { "Stulu.dll", "yaml-cpp.dll" }, { recursive = false }),
+		sync_folder(assetDir, buildDir .. "/Data/Assets", nil, {
+			mirror = true,
+			exclude_files = {
+				"*.cs", "*.c", "*.cpp", "*.h", "*.hpp", "*.inl",
+				"*.cs.meta", "*.c.meta", "*.cpp.meta", "*.h.meta", "*.hpp.meta", "*.inl.meta"
+			}
+		}),
+		sync_folder(binariesDir .. "/Managed", buildDir .. "/Data/Stulu/Managed", { "ManagedAssembly.dll" }),
+		sync_folder(binariesDir .. "/Runtime", buildDir, { game_name() .. ".exe" }, { recursive = false })
+	}
+
+	if os.isfile(projectFile) then
+		postbuildcommands { sync_folder(rootDir .. "/Config", buildDir .. "/Data", { "Project.ini" }, { recursive = false }) }
+	end
+
+	if hasNativeAssembly then
+		dependson "Native Assembly"
+		postbuildcommands { sync_folder(binariesDir .. "/Native", buildDir .. "/Data/Stulu/Native", { "NativeAssembly.dll" }) }
+	end
 
 	filter "configurations:Dist"
 		kind "WindowedApp"

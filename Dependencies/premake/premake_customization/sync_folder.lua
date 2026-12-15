@@ -1,6 +1,7 @@
 -- Returns a build command that copies only changed files. Unlike {COPYDIR} it can filter by name
 -- and fails the build when a source is missing.
 -- options.mirror removes files that no longer exist in the source.
+-- options.exclude_folders are names, robocopy only compares paths when they are absolute.
 function sync_folder(from, to, files, options)
 	options = options or {}
 
@@ -15,7 +16,7 @@ function sync_folder(from, to, files, options)
 		command = command .. " /PURGE"
 	end
 	for _, folder in ipairs(options.exclude_folders or {}) do
-		command = command .. string.format(" /XD %%[%s]", folder)
+		command = command .. ' /XD "' .. folder .. '"'
 	end
 	for _, pattern in ipairs(options.exclude_files or {}) do
 		command = command .. ' /XF "' .. pattern .. '"'

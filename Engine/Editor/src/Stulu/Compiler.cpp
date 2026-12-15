@@ -87,7 +87,7 @@ namespace Editor {
 		return std::filesystem::exists(m_cache + "/Native Assembly.vcxproj");
 	}
 
-	bool ProjectCompiler::Compile(BuildConfiguration config, bool includeRuntime) {
+	bool ProjectCompiler::Compile(BuildConfiguration config, bool includeRuntime) const {
 		Toolchain toolchain;
 		if (!FindToolchain(toolchain))
 			return false;
