@@ -33,15 +33,8 @@ namespace Editor {
 	static Mono::Method debugMethod = nullptr;
 
 	void MainLayer::onAttach() {
-		{
-			AddPanel<LogPanel>();
-			auto sink = createRef<MemoryLogSink>();
-			sink->set_formatter(std::make_unique<spdlog::pattern_formatter>("%v"));
-			Log::AddSink(sink);
-			m_logPanel = &GetPanel<LogPanel>();
-		}
-
-
+		AddPanel<LogPanel>();
+		m_logPanel = &GetPanel<LogPanel>();
 
 		AddPanel<HierarchyPanel>();
 		AddPanel<ProfilingPanel>();
@@ -78,6 +71,7 @@ namespace Editor {
 	void MainLayer::onUpdate(Timestep timestep) {
 		ST_PROFILING_SCOPE("Editor - Update");
 
+		App::get().GetGameBuilder().Update();
 		CallPanels<&Panel::Update>();
 
 		DrawObjectOutlines();
@@ -335,6 +329,9 @@ namespace Editor {
 				if (ImGui::MenuItem("Save Scene As", "Ctrl+Shift+S")) {
 					SaveScene(m_currentScenePath, true);
 				}
+				if (ImGui::MenuItem("Build Game", "Ctrl+B", false, !App::get().GetGameBuilder().IsBuilding())) {
+					App::get().GetGameBuilder().Start(App::get().GetProject());
+				}
 				if (ImGui::MenuItem("Exit", "Alt+F4")) {
 					Application::get().exit(0);
 				}
@@ -461,6 +458,8 @@ namespace Editor {
 		m_shortcuts.push_back(Shortcut("Save Scene", [&]() { SaveScene(m_currentScenePath, false); return true; }, Keyboard::S, false, true));
 		// Save Scene As Ctrl+Shift+S
 		m_shortcuts.push_back(Shortcut("Save Scene as", [&]() { SaveScene(m_currentScenePath, true); return true; }, Keyboard::S, true, true));
+		// Build Game Ctrl+B
+		m_shortcuts.push_back(Shortcut("Build Game", [&]() { App::get().GetGameBuilder().Start(App::get().GetProject()); return true; }, Keyboard::B, false, true));
 		// Switch Runtime Mode Ctrl+Alt+P
 		m_shortcuts.push_back(Shortcut("Switch Runtime Mode", ([&]() {
 			if (this->IsRuntime())

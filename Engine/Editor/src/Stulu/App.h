@@ -4,6 +4,7 @@
 
 #include "Project.h"
 #include "Prefrences.h"
+#include "GameBuilder.h"
 
 namespace Editor {
 	class MainLayer;
@@ -17,6 +18,7 @@ namespace Editor {
 		inline MainLayer& GetLayer() { return *m_layer; }
 		inline Project& GetProject() { return m_project; }
 		inline const Project& GetProject() const { return m_project; }
+		inline GameBuilder& GetGameBuilder() { return m_gameBuilder; }
 
 		inline static const std::string GetEditorDataPath() { return "Data/Stulu/Editor"; };
 		inline static App& get() { return *s_instance; }
@@ -24,6 +26,7 @@ namespace Editor {
 		Prefrences m_prefrences;
 		MainLayer* m_layer;
 		Project m_project;
+		GameBuilder m_gameBuilder;
 		static App* s_instance;
 	};
 }

@@ -24,8 +24,8 @@ namespace Stulu {
 		else {
 			go = { m_registry.create((entt::entity)id), this };
 			if (go.GetID() != id) {
-				CORE_WARN("Warining Internal GameObject could not be assigned to ID: {0}", id);
-				CORE_WARN("Instead it was given the ID: {0}", go.GetID());
+				CORE_WARN("Warining Internal GameObject could not be assigned to ID: {0}", (uint64_t)id);
+				CORE_WARN("Instead it was given the ID: {0}", (uint64_t)go.GetID());
 			}
 		}
 		return go;

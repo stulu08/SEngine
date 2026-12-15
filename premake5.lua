@@ -1,5 +1,7 @@
 include "./Dependencies/premake/premake_customization/solution_items.lua"
 include "./Dependencies/premake/premake_customization/generate_doc.lua"
+include "./Dependencies/premake/premake_customization/slnx_csharp_platform.lua"
+include "./Dependencies/premake/premake_customization/sync_folder.lua"
 
 workspace "Stulu"
 	startproject "Editor"
@@ -9,18 +11,14 @@ workspace "Stulu"
 		"Release",
 		"Dist"
 	}
-	flags
-	{
-		"MultiProcessorCompile"
-	}
+	multiprocessorcompile "On"
 	solution_items 
 	{
 		"premake5.lua",
 		"Dependencies/Dependencies.lua",
 		"Engine/Stulu/Stulu.lua",
 		"Engine/Editor/Editor.lua",
-		"Engine/ScripCore/ScripCore.lua",
-		"Engine/Launcher/Launcher.lua",
+		"Engine/ScriptCore/ScriptCore.lua",
 		"README.md"
 	}
 	architecture "x86_64"
@@ -32,7 +30,7 @@ workspace "Stulu"
 		defines     "NDEBUG"
 
 	filter { "system:windows", "configurations:Dist", "toolset:not mingw" }
-		linktimeoptimization "on"
+		linktimeoptimization "On"
 	
 	filter "action:vs*"
 		linkoptions {
@@ -48,19 +46,15 @@ workspace "Stulu"
 
 staticBuild = false
 
-SdkDir = ""
 include "Dependencies/Dependencies.lua"
-include "Engine/Stulu/Content/SDK/SDK.lua"
 
 include "Dependencies/PhysX"
 group "Dependencies"
 include "Dependencies/GLFW"
 include "Dependencies/Glad"
-include "Dependencies/imgui"
 include "Dependencies/assimp"
 include "Dependencies/yaml-cpp"
 include "Dependencies/ImGuizmo"
-include "Dependencies/premake-core-static-lib/premake5-proj.lua"
 include "Dependencies/glslang-xs/project.lua"
 group "Engine"
 include "Engine/Stulu/Stulu.lua"

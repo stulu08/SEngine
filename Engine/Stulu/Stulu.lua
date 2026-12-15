@@ -97,47 +97,44 @@ project "Stulu"
 		"%{LibraryDir.mono}"
 	}
 	
-	prebuildcommands {
-		"{RMDIR} \"%{ProjectDir.Stulu}/Result\"",
-		
-		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/Result/SDK\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/mono\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/PhysX\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/Stulu/Shader\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/Stulu/Managed/\"",
-	}
+	-- the commands below also publish files Visual Studio does not track, like shaders
+	fastuptodate "Off"
+
+	local headers = { "*.h", "*.hpp", "*.inl" }
+	local mirror = { mirror = true }
 
 	postbuildcommands {
-		-- merge content
-		"{COPYDIR} \"%{ProjectDir.Stulu}/Content\" \"%{ProjectDir.Stulu}/Result\"",
-		-- copy mono
-		"{COPYDIR} \"%{ProjectDir.mono}/etc\" \"%{ProjectDir.Stulu}/Result/Data/mono/etc\"",
-		"{COPYDIR} \"%{ProjectDir.mono}/lib/\" \"%{ProjectDir.Stulu}/Result/Data/mono/lib/\"",
-		-- copy shaders
-		"{COPYDIR} \"%{ProjectDir.Stulu}/src/Shader\" \"%{ProjectDir.Stulu}/Result/Data/Stulu/Shader\"",
-		-- copy managed binaries
-		"{COPYDIR} \"%{ProjectDir.ScriptCore}/bin/".. outputdir .."\" \"%{ProjectDir.Stulu}/Result/Data/Stulu/Managed/\"",
-		-- copy Physx binaries
-		"{COPYDIR} \"%{physxDir}/loader/" .. outputdir .. "\" \"%{ProjectDir.Stulu}/Result/Data/PhysX\"",
-		-- copy shared libraries
-		"{COPYDIR} \"%{ProjectDir.yaml_cpp}/bin/".. outputdir .."/yaml-cpp\" \"%{cfg.targetdir}\"",
-		
-		-- create sdk
-		-- copy native binaries
-		"{COPYDIR} \"%{cfg.targetdir}\" \"%{ProjectDir.Stulu}/Result/SDK/Native/\"",
-		-- copy managed binaries
-		"{COPYDIR} \"%{ProjectDir.ScriptCore}/bin/".. outputdir .."\" \"%{ProjectDir.Stulu}/Result/SDK/Managed/\"",
-		-- copy sdk file
-		"{COPYFILE} \"%{ProjectDir.Stulu}/SDK.lua\" \"%{ProjectDir.Stulu}/Result/SDK/SDK.lua\"",
-		-- copy include
-		"{COPYDIR} \"%{IncludeDir.Stulu}\" \"%{ProjectDir.Stulu}/Result/SDK/Stulu\"",
-		"{COPYDIR} \"%{IncludeDir.spdlog}\" \"%{ProjectDir.Stulu}/Result/SDK/spdlog\"",
-		"{COPYDIR} \"%{IncludeDir.ImGui}\" \"%{ProjectDir.Stulu}/Result/SDK/ImGui\"",
-		"{COPYDIR} \"%{IncludeDir.glm}\" \"%{ProjectDir.Stulu}/Result/SDK/glm\"",
-		"{COPYDIR} \"%{IncludeDir.yaml_cpp}\" \"%{ProjectDir.Stulu}/Result/SDK/yaml-cpp\"",
-		"{COPYDIR} \"%{IncludeDir.entt}\" \"%{ProjectDir.Stulu}/Result/SDK/entt\"",
-		"{COPYDIR} \"%{IncludeDir.magic_enum}\" \"%{ProjectDir.Stulu}/Result/SDK/magic_enum\"",
+		sync_folder("%{ProjectDir.Stulu}/Content", EngineOutputDir),
+		sync_folder("%{cfg.targetdir}", EngineOutputDir, { "Stulu.dll" }, { recursive = false }),
+		sync_folder("%{ProjectDir.yaml_cpp}/bin/" .. outputdir .. "/yaml-cpp", EngineOutputDir, { "yaml-cpp.dll" }),
+
+		-- runtime data
+		sync_folder("%{ProjectDir.Stulu}/src/Shader", EngineOutputDir .. "/Data/Stulu/Shader", nil, {
+			mirror = true,
+			exclude_folders = { "Editor" }
+		}),
+		sync_folder("%{ProjectDir.ScriptCore}/bin/" .. outputdir, EngineOutputDir .. "/Data/Stulu/Managed", nil, mirror),
+		sync_folder("%{physxDir}/loader/" .. outputdir, EngineOutputDir .. "/Data/PhysX", nil, mirror),
+		-- only the class libraries, the rest of the installation are development tools
+		sync_folder("%{ProjectDir.mono}/etc", EngineOutputDir .. "/Data/mono/etc", nil, mirror),
+		sync_folder("%{ProjectDir.mono}/lib/mono/4.5", EngineOutputDir .. "/Data/mono/lib/mono/4.5", { "*.dll" }, {
+			mirror = true,
+			exclude_files = { "Microsoft.CodeAnalysis*.dll" }
+		}),
+
+		-- sdk
+		sync_folder("%{Dependencies}/premake", EngineOutputDir .. "/SDK/Premake", { "premake5.exe" }, { recursive = false }),
+		sync_folder("%{Dependencies}/premake/premake_customization", EngineOutputDir .. "/SDK/Premake", { "slnx_csharp_platform.lua", "sync_folder.lua" }),
+		sync_folder("%{cfg.targetdir}", EngineOutputDir .. "/SDK/Native", { "Stulu.lib", "Stulu.pdb" }, { recursive = false }),
+		sync_folder("%{ProjectDir.yaml_cpp}/bin/" .. outputdir .. "/yaml-cpp", EngineOutputDir .. "/SDK/Native", { "yaml-cpp.lib", "yaml-cpp.pdb" }),
+		sync_folder("%{ProjectDir.ScriptCore}/bin/" .. outputdir, EngineOutputDir .. "/SDK/Managed", nil, mirror),
+		sync_folder("%{IncludeDir.Stulu}", EngineOutputDir .. "/SDK/Stulu", headers, mirror),
+		sync_folder("%{IncludeDir.spdlog}", EngineOutputDir .. "/SDK/spdlog", headers, mirror),
+		sync_folder("%{IncludeDir.ImGui}", EngineOutputDir .. "/SDK/ImGui", headers, mirror),
+		sync_folder("%{IncludeDir.glm}/glm", EngineOutputDir .. "/SDK/glm/glm", headers, mirror),
+		sync_folder("%{IncludeDir.yaml_cpp}", EngineOutputDir .. "/SDK/yaml-cpp", headers, mirror),
+		sync_folder("%{IncludeDir.entt}", EngineOutputDir .. "/SDK/entt", headers, mirror),
+		sync_folder("%{IncludeDir.magic_enum}", EngineOutputDir .. "/SDK/magic_enum", headers, mirror),
 	}
 	
 	

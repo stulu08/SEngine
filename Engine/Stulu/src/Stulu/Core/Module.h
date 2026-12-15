@@ -42,3 +42,7 @@ namespace Stulu {
 		static constexpr bool IsOverlay = Module::ModuleType::IsOverlay;
 	};
 }
+
+// Makes a module loadable from a native assembly, use it once per assembly outside of any namespace
+#define ST_EXPORT_MODULE(ModuleClass) \
+	extern "C" __declspec(dllexport) ::Stulu::Module* StuluCreateModule() { return new ModuleClass(); }

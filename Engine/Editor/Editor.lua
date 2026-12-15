@@ -8,7 +8,7 @@ project "Editor"
 	targetdir ("bin/" .. outputdir .. "")
 	objdir ("bin-int/" .. outputdir .. "")
 
-	debugdir ("" .. BuildDir .. "/Editor")
+	debugdir (EngineOutputDir)
 	debugargs { "%{ProjectDir.DebugProject}" }
 
 	defines
@@ -33,30 +33,20 @@ project "Editor"
 		"%{IncludeDir.glm}",
 		"%{IncludeDir.entt}",
 		"%{IncludeDir.yaml_cpp}",
-		"%{IncludeDir.ImGui}",
-		"%{IncludeDir.premake}"
+		"%{IncludeDir.ImGui}"
 	}
 	links
 	{
 		"Stulu", 
-		"Premake5",
 		"yaml-cpp"
 	}
-	prebuildcommands {
-		"{RMDIR} \"" .. BuildDir .. "/Editor/\"",
-		"{RMDIR} \"%{ProjectDir.Editor}/Result\"",
-		-- copy shaders
-		"{MKDIR} \"%{ProjectDir.Editor}/Result/Data/Stulu/Shader/Stulu/Editor\"",
-		"{COPYDIR} \"%{ProjectDir.Editor}/src/Shader/Stulu/Editor\" \"%{ProjectDir.Editor}/Result/Data/Stulu/Shader/Stulu/Editor\"",
-	}
+	-- the commands below also publish files Visual Studio does not track, like shaders
+	fastuptodate "Off"
 
 	postbuildcommands {
-		"{MKDIR} \"" .. BuildDir .. "/Editor/Data/Stulu/Editor\"",
-		-- merge content
-		"{COPYDIR} \"%{ProjectDir.Editor}/Content\" \"%{ProjectDir.Editor}/Result\"",
-		-- copy editor and engine files
-		"{COPYDIR} \"%{ProjectDir.Editor}/Result\" \"" .. BuildDir .. "/Editor\"",
-		"{COPYDIR} \"%{ProjectDir.Stulu}/Result\" \"" .. BuildDir .. "/Editor\"",
+		sync_folder("%{ProjectDir.Editor}/Content", EngineOutputDir),
+		sync_folder("%{ProjectDir.Editor}/src/Shader/Stulu/Editor", EngineOutputDir .. "/Data/Stulu/Shader/Stulu/Editor", nil, { mirror = true }),
+		sync_folder("%{cfg.targetdir}", EngineOutputDir, { "Stulu Editor.exe" }, { recursive = false }),
 	}
 
 	if(staticBuild == false) then
@@ -64,16 +54,10 @@ project "Editor"
 		{
 			"ST_DYNAMIC_LINK",
 		}
-		-- copy Stulu.dll to Editor.exe
-		postbuildcommands {
-			"{COPYFILE} \"%{ProjectDir.Stulu}/Result/SDK/Native/Stulu.dll\" \"" .. BuildDir .. "/Editor/Stulu.dll\"",
-			"{COPYFILE} \"%{ProjectDir.Stulu}/Result/SDK/Native/yaml-cpp.dll\" \"" .. BuildDir .. "/Editor/yaml-cpp.dll\"",
-		}
 	end
 
 	filter "system:windows"
 		systemversion "latest"
-		postbuildcommands ("{COPY} \"%{cfg.targetdir}/Stulu Editor.exe\" \"" .. BuildDir .. "/Editor\"")
 
 	filter "configurations:Debug"
 		defines "ST_DEBUG"

@@ -68,12 +68,12 @@ namespace Stulu {
 		LoadAssembly(assembly, loadDebugSymboles);
 
 		if (!m_assembly) {
-			CORE_ERROR("Mono Assembly creation failed for {0}", m_assembly);
+			CORE_ERROR("Mono Assembly creation failed for {0}", assembly);
 			return;
 		}
 		m_image = m_assembly.GetImage();
 		if (!m_image) {
-			CORE_ERROR("Mono Image creation failed for {0}", m_assembly);
+			CORE_ERROR("Mono Image creation failed for {0}", assembly);
 			return;
 		}
 

@@ -5,10 +5,15 @@ __pycache__/
 # Visual Studio
 .vs/
 *.sln
+*.slnx
 *.vcxproj
 *.vcxproj.filters
 *.vcxproj.user 
 *.csproj
+
+# Installers downloaded by setup.bat
+Dependencies/Mono/
+Dependencies/VulkanSDK/
 
 # Engine intermediate
 bin/

@@ -45,13 +45,41 @@ The Stulu Engine is an 3D and 2D Game Engine which is write with the tutorial se
 - Double Click the project to open it
 
 ***
-## Buid the Engine
+## Project Structure
 
-- Download or clone the repository with all the submodules
+- `Assets` contains scenes, models, C# scripts and optionally C++ code
 
-- Run the [setup.bat](https://github.com/stulu08/SEngine/blob/main/scripts/setup.bat) file to install or check for python, vulkan and mono
+- `Config/Project.ini` contains name, publisher and start scene, they can be changed in the editor under Settings > Project
 
-- Open the Solution and build the project
+- `Runtime` contains the entry point of the game, window, application settings and start up can be changed there in code
+
+- `premake5.lua` only includes the build rules of the installed engine, see [ADR 001](docs/adr/001-build-rules-belong-to-the-sdk.md)
+
+- The editor compiles scripts and C++ code when it opens the project, this requires Visual Studio 2022 or newer with the C++ and .NET desktop workloads
+
+- C++ code has to export one module with `ST_EXPORT_MODULE`, see [ADR 002](docs/adr/002-native-assemblies-export-a-module.md)
+
+***
+## Build a Game
+
+- Select a start scene in Settings > Project
+
+- Click File > Build Game, or build and start the `Runtime` project of the generated `Assembly` solution in Visual Studio, it has to use the same configuration as the editor
+
+- The finished game is in the `Build` folder of the project
+
+- Other computers need the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe) to run it, games built with the Debug configuration only run on computers with Visual Studio
+
+***
+## Build the Engine
+
+- Clone the repository with all the submodules
+
+- Run the [setup.bat](https://github.com/stulu08/SEngine/blob/main/scripts/setup.bat) file to install or check for python, vulkan and mono and to generate the solution for Visual Studio 2022 or 2026
+
+- Open the Solution and build the `Editor` project
+
+- The finished engine is in `Engine/Build/<Configuration>-windows-x86_64/Editor`
 
 
 ***

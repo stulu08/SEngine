@@ -3,6 +3,7 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/fmt/ostr.h>
+#include <spdlog/fmt/std.h>
 
 #include "Stulu/Types/Pointers.h"
 #include "Stulu/Core/Utils.h"

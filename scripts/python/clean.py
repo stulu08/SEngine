@@ -1,39 +1,21 @@
 import os
-import sys
 import shutil
 
-delimeter = "/"
+root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+outputFolders = ("bin", "bin-int")
 
-if os.name == "nt":
-    delimeter = "\\"
+def Delete(folder : str):
+    print(f"--> {folder}")
+    shutil.rmtree(folder)
 
-path = os.path.abspath(os.path.dirname(__file__) + "//..//..//")
+print(f"Deleting all build output in {root}")
 
-def DeleteAllFiles(extension : str):
-    for root, subdirs, files in os.walk(path):
-        for filename in files:
-            if filename.endswith(extension):
-                file = root + delimeter + filename
-                print(f"--> {file}")
-                os.remove(file)
-
-def DeleteAllFolders(name : str):
-    for root, subdirs, files in os.walk(path):
-        for dir in subdirs:
-            if dir.endswith(name):
-                folder = root + delimeter + dir
-                print(f"--> {folder}")
-                shutil.rmtree(folder)
-
-
-
-print(f"Deleting all bin/bin-int folders in {path}")
-DeleteAllFolders("bin")
-DeleteAllFolders("bin-int")
-
-buildDir = path + delimeter + "Engine" + delimeter + "Build"
+buildDir = os.path.join(root, "Engine", "Build")
 if os.path.exists(buildDir):
-    print("\n\n")
-    print(f"Deleting build folder {buildDir}")
-    shutil.rmtree(buildDir)
+    Delete(buildDir)
 
+for current, subdirs, files in os.walk(root):
+    for name in outputFolders:
+        if name in subdirs:
+            Delete(os.path.join(current, name))
+    subdirs[:] = [name for name in subdirs if name not in outputFolders and name != ".git"]

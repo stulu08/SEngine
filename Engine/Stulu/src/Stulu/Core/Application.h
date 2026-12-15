@@ -52,6 +52,8 @@ namespace Stulu {
 	protected:
 		Ref<AssemblyManager> m_assembly = nullptr;
 	private:
+		void LoadNativeAssembly(const std::string& path);
+
 		bool onWindowClose(WindowCloseEvent& e);
 		bool onWindowResize(WindowResizeEvent& e);
 		Timestep ComputeTimings();

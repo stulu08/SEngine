@@ -15,12 +15,55 @@ namespace Editor {
 		ST_PROFILING_SCOPE("ImGui - Settings");
 		m_scene = App::get().GetLayer().GetActiveScene().get();
 
+		if (ImGui::CollapsingHeader("Project")) {
+			DrawProject();
+		}
 		if (ImGui::CollapsingHeader("Physics")) {
 			DrawPhysics();
 		}
 		if (ImGui::CollapsingHeader("Graphics")) {
 			DrawGraphics();
 		}
+	}
+	void SettingsPanel::DrawProject() {
+		Project& project = App::get().GetProject();
+		ProjectSettings& settings = project.GetSettings();
+		bool changed = false;
+
+		const auto text = [&](const char* label, std::string& value) {
+			Controls::LabeledBaseControl(label, [&]() {
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputText("##value", &value);
+				return changed |= ImGui::IsItemDeactivatedAfterEdit();
+			});
+		};
+		text("Name", settings.Name);
+		text("Publisher", settings.Publisher);
+
+		Controls::LabeledBaseControl("Start Scene", [&]() {
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (!ImGui::BeginCombo("##value", settings.StartScene.c_str()))
+				return false;
+
+			if (ImGui::IsWindowAppearing()) {
+				m_scenes.clear();
+				for (const auto& entry : std::filesystem::recursive_directory_iterator(project.GetAssetPath())) {
+					if (entry.path().extension() == ".scene")
+						m_scenes.push_back(std::filesystem::relative(entry.path(), project.GetAssetPath()).generic_string());
+				}
+			}
+			for (const std::string& scene : m_scenes) {
+				if (ImGui::Selectable(scene.c_str(), scene == settings.StartScene)) {
+					settings.StartScene = scene;
+					changed = true;
+				}
+			}
+			ImGui::EndCombo();
+			return changed;
+		});
+
+		if (changed)
+			project.SaveSettings();
 	}
 	void SettingsPanel::DrawGraphics() {
 

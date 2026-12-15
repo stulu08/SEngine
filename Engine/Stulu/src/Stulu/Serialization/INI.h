@@ -346,9 +346,7 @@ namespace Stulu {
             set(key, stream.str());
         }
         void set(fini_string_t section, fini_string_t key, fini_string_t value) {
-            if (!select(section))
-                create(section);
-
+            select(section);
             set(key, value);
         }
         void set(fini_string_t key, fini_string_t value) {

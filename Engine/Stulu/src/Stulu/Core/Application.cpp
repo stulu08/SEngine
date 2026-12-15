@@ -38,6 +38,8 @@ namespace Stulu {
 		Renderer::s_data.api = appInfo.api;
 
 		Module::LoadBaseModules();
+		if (!appInfo.AppNativeAssembly.empty())
+			LoadNativeAssembly(appInfo.AppNativeAssembly);
 
 		m_window = Window::create(m_appInfo.WindowProps);
 		m_window->setEventCallback(BIND_EVENT_FN(onEvent));
@@ -110,6 +112,28 @@ namespace Stulu {
 		m_cpuDispatcher.reset();
 
 		s_instance = nullptr;
+	}
+
+	void Application::LoadNativeAssembly(const std::string& path) {
+		CORE_INFO("Loading native assembly: {0}", path);
+
+		void* library = Platform::loadLibrary(path);
+		if (!library)
+			return;
+
+		const auto createModule = (Module* (*)())Platform::getLibraryFunction(library, "StuluCreateModule");
+		if (!createModule) {
+			CORE_ERROR("Native assembly has no module, use ST_EXPORT_MODULE to export one: {0}", path);
+			return;
+		}
+
+		Module* module = createModule();
+		if (!module->onLoad(m_appInfo)) {
+			CORE_ERROR("Native module {0} failed to load", module->GetPath());
+			delete module;
+			return;
+		}
+		m_moduleLoader.pushOverlay(module);
 	}
 
 	void Application::onEvent(Event& e) {

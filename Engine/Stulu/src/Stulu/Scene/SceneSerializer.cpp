@@ -21,7 +21,7 @@ namespace Stulu {
 				deSerializerFunc(node, gameObject);
 			}
 			catch (YAML::Exception ex) {
-				CORE_ERROR("YAML Expception while deserializing {0} on Object {1} :\n{1}", Component::m_componentTable[type].first, gameObject.GetID(), ex.what());
+				CORE_ERROR("YAML Expception while deserializing {0} on Object {1} :\n{1}", Component::m_componentTable[type].first, (uint64_t)gameObject.GetID(), ex.what());
 			}
 
 		}
