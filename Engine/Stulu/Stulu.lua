@@ -67,7 +67,6 @@ project "Stulu"
 	{ 
 		"GLFW",
 		"Glad",
-		"ImGui",
 		"assimp",
 		"yaml-cpp",
 		"ImGuizmo",
@@ -99,33 +98,46 @@ project "Stulu"
 	}
 	
 	prebuildcommands {
-		"{MKDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data\"",
-	
-		"{RMDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/mono\"",
-		"{RMDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/PhysX\"",
-		"{RMDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Shader\"",
-		"{RMDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Native/\"",
-		"{RMDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Managed/\"",
-
-		"{MKDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/mono\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/PhysX\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Shader\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Native/\"",
-		"{MKDIR} \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Managed/\"",
+		"{RMDIR} \"%{ProjectDir.Stulu}/Result\"",
+		
+		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data\"",
+		"{MKDIR} \"%{ProjectDir.Stulu}/Result/SDK\"",
+		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/mono\"",
+		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/PhysX\"",
+		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/Stulu/Shader\"",
+		"{MKDIR} \"%{ProjectDir.Stulu}/Result/Data/Stulu/Managed/\"",
 	}
 
 	postbuildcommands {
+		-- merge content
+		"{COPYDIR} \"%{ProjectDir.Stulu}/Content\" \"%{ProjectDir.Stulu}/Result\"",
 		-- copy mono
-		"{COPYDIR} \"%{ProjectDir.mono}/etc\" \"%{ProjectDir.Stulu}/LooseFiles/Data/mono/etc\"",
-		"{COPYDIR} \"%{ProjectDir.mono}/lib/\" \"%{ProjectDir.Stulu}/LooseFiles/Data/mono/lib/\"",
+		"{COPYDIR} \"%{ProjectDir.mono}/etc\" \"%{ProjectDir.Stulu}/Result/Data/mono/etc\"",
+		"{COPYDIR} \"%{ProjectDir.mono}/lib/\" \"%{ProjectDir.Stulu}/Result/Data/mono/lib/\"",
 		-- copy shaders
-		"{COPYDIR} \"%{ProjectDir.Stulu}/src/Shader\" \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Shader\"",
-		-- copy native binaries
-		"{COPYDIR} \"%{cfg.targetdir}\" \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Native/\"",
+		"{COPYDIR} \"%{ProjectDir.Stulu}/src/Shader\" \"%{ProjectDir.Stulu}/Result/Data/Stulu/Shader\"",
 		-- copy managed binaries
-		"{COPYDIR} \"%{ProjectDir.ScriptCore}/bin/".. outputdir .."\" \"%{ProjectDir.Stulu}/LooseFiles/Data/Stulu/Managed/\"",
+		"{COPYDIR} \"%{ProjectDir.ScriptCore}/bin/".. outputdir .."\" \"%{ProjectDir.Stulu}/Result/Data/Stulu/Managed/\"",
 		-- copy Physx binaries
-		"{COPYDIR} \"%{physxDir}/loader/" .. outputdir .. "\" \"%{ProjectDir.Stulu}/LooseFiles/Data/PhysX\"",
+		"{COPYDIR} \"%{physxDir}/loader/" .. outputdir .. "\" \"%{ProjectDir.Stulu}/Result/Data/PhysX\"",
+		-- copy shared libraries
+		"{COPYDIR} \"%{ProjectDir.yaml_cpp}/bin/".. outputdir .."/yaml-cpp\" \"%{cfg.targetdir}\"",
+		
+		-- create sdk
+		-- copy native binaries
+		"{COPYDIR} \"%{cfg.targetdir}\" \"%{ProjectDir.Stulu}/Result/SDK/Native/\"",
+		-- copy managed binaries
+		"{COPYDIR} \"%{ProjectDir.ScriptCore}/bin/".. outputdir .."\" \"%{ProjectDir.Stulu}/Result/SDK/Managed/\"",
+		-- copy sdk file
+		"{COPYFILE} \"%{ProjectDir.Stulu}/SDK.lua\" \"%{ProjectDir.Stulu}/Result/SDK/SDK.lua\"",
+		-- copy include
+		"{COPYDIR} \"%{IncludeDir.Stulu}\" \"%{ProjectDir.Stulu}/Result/SDK/Stulu\"",
+		"{COPYDIR} \"%{IncludeDir.spdlog}\" \"%{ProjectDir.Stulu}/Result/SDK/spdlog\"",
+		"{COPYDIR} \"%{IncludeDir.ImGui}\" \"%{ProjectDir.Stulu}/Result/SDK/ImGui\"",
+		"{COPYDIR} \"%{IncludeDir.glm}\" \"%{ProjectDir.Stulu}/Result/SDK/glm\"",
+		"{COPYDIR} \"%{IncludeDir.yaml_cpp}\" \"%{ProjectDir.Stulu}/Result/SDK/yaml-cpp\"",
+		"{COPYDIR} \"%{IncludeDir.entt}\" \"%{ProjectDir.Stulu}/Result/SDK/entt\"",
+		"{COPYDIR} \"%{IncludeDir.magic_enum}\" \"%{ProjectDir.Stulu}/Result/SDK/magic_enum\"",
 	}
 	
 	

@@ -1,4 +1,7 @@
 #pragma once
+#ifndef YAML_CPP_DLL
+	#define YAML_CPP_DLL
+#endif
 #include <yaml-cpp/yaml.h>
 #include "Stulu/Math/Math.h"
 

@@ -1,7 +1,7 @@
 #pragma once
 #include <Stulu/Scene/GameObject.h>
 #include <Stulu/Resources/AssetsManager.h>
-#include <imgui/imgui.h>
+#include "Stulu/Style.h"
 
 namespace Editor {
 	namespace Controls {

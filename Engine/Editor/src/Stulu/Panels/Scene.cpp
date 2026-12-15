@@ -1,7 +1,5 @@
 #include "Scene.h"
 
-#include <imgui_internal.h>
-
 #include <Stulu/ImGui/Gizmo.h>
 #include <Stulu/Physics/PhysicsScene.h>
 

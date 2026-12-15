@@ -32,7 +32,7 @@ workspace "Stulu"
 		defines     "NDEBUG"
 
 	filter { "system:windows", "configurations:Dist", "toolset:not mingw" }
-		flags		{ "LinkTimeOptimization" }
+		linktimeoptimization "on"
 	
 	filter "action:vs*"
 		linkoptions {
@@ -48,7 +48,9 @@ workspace "Stulu"
 
 staticBuild = false
 
+SdkDir = ""
 include "Dependencies/Dependencies.lua"
+include "Engine/Stulu/Content/SDK/SDK.lua"
 
 include "Dependencies/PhysX"
 group "Dependencies"
@@ -63,7 +65,5 @@ include "Dependencies/glslang-xs/project.lua"
 group "Engine"
 include "Engine/Stulu/Stulu.lua"
 include "Engine/Editor/Editor.lua"
-include "Engine/Vulkan/Vulkan.lua"
 include "Engine/ScriptCore/ScriptCore.lua"
-include "Engine/Launcher/Launcher.lua"
 group ""

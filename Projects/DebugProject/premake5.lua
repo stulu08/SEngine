@@ -38,20 +38,19 @@ workspace "Assembly"
 			"4251",
 		}
 		
-EngineSourceDir = _OPTIONS["InstallDir"]
-InstallDir = EngineSourceDir
-dofile (EngineSourceDir .. "/Dependencies/Dependencies.lua")
+		
+outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+
+InstallDir = _OPTIONS["InstallDir"]
+SdkDir = InstallDir  .. "/SDK"
+dofile (SdkDir .. "/SDK.lua")
+
 
 TargetDir = "%{wks.location}/Data"
 ObjectDir = "%{wks.location}/Compiler"
 AssetDir = "%{wks.location}/Assets"
 RuntimeDir = "%{wks.location}/Runtime"
 RuntimeBuildDir = "%{wks.location}/Build"
-
-group "Dependencies"
-dofile (EngineSourceDir .. "/Dependencies/imgui/premake5.lua")
-dofile (EngineSourceDir .. "/Dependencies/yaml-cpp/premake5.lua")
-group ""
 
 include "Config/Runtime.lua"
 include "Config/Native.lua"
