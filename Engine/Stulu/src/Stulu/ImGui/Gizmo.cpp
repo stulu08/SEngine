@@ -1,8 +1,8 @@
 #include "st_pch.h"
 #include "Gizmo.h"
 
-#include "imgui.h"
-#include "imgui_internal.h"
+#include "imgui/imgui.h"
+#include "imgui/imgui_internal.h"
 
 #include "ImGuizmo.h"
 #include "ImCurveEdit.h"

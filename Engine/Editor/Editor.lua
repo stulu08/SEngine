@@ -40,22 +40,23 @@ project "Editor"
 	{
 		"Stulu", 
 		"Premake5",
-		"ImGui",
 		"yaml-cpp"
 	}
 	prebuildcommands {
 		"{RMDIR} \"" .. BuildDir .. "/Editor/\"",
+		"{RMDIR} \"%{ProjectDir.Editor}/Result\"",
 		-- copy shaders
-		"{RMDIR} \"%{ProjectDir.Editor}/LooseFiles/Data/Stulu/Shader/Stulu/Editor\"",
-		"{MKDIR} \"%{ProjectDir.Editor}/LooseFiles/Data/Stulu/Shader/Stulu/Editor\"",
-		"{COPYDIR} \"%{ProjectDir.Editor}/src/Shader/Stulu/Editor\" \"%{ProjectDir.Editor}/LooseFiles/Data/Stulu/Shader/Stulu/Editor\"",
+		"{MKDIR} \"%{ProjectDir.Editor}/Result/Data/Stulu/Shader/Stulu/Editor\"",
+		"{COPYDIR} \"%{ProjectDir.Editor}/src/Shader/Stulu/Editor\" \"%{ProjectDir.Editor}/Result/Data/Stulu/Shader/Stulu/Editor\"",
 	}
 
 	postbuildcommands {
 		"{MKDIR} \"" .. BuildDir .. "/Editor/Data/Stulu/Editor\"",
+		-- merge content
+		"{COPYDIR} \"%{ProjectDir.Editor}/Content\" \"%{ProjectDir.Editor}/Result\"",
 		-- copy editor and engine files
-		"{COPYDIR} \"%{ProjectDir.Editor}/LooseFiles\" \"" .. BuildDir .. "/Editor\"",
-		"{COPYDIR} \"%{ProjectDir.Stulu}/LooseFiles\" \"" .. BuildDir .. "/Editor\"",
+		"{COPYDIR} \"%{ProjectDir.Editor}/Result\" \"" .. BuildDir .. "/Editor\"",
+		"{COPYDIR} \"%{ProjectDir.Stulu}/Result\" \"" .. BuildDir .. "/Editor\"",
 	}
 
 	if(staticBuild == false) then
@@ -65,7 +66,8 @@ project "Editor"
 		}
 		-- copy Stulu.dll to Editor.exe
 		postbuildcommands {
-			"{COPYFILE} \"%{LibraryDir.StuluNative}/%{Library.StuluDynamic}\" \"" .. BuildDir .. "/Editor/%{Library.StuluDynamic}\"",
+			"{COPYFILE} \"%{ProjectDir.Stulu}/Result/SDK/Native/Stulu.dll\" \"" .. BuildDir .. "/Editor/Stulu.dll\"",
+			"{COPYFILE} \"%{ProjectDir.Stulu}/Result/SDK/Native/yaml-cpp.dll\" \"" .. BuildDir .. "/Editor/yaml-cpp.dll\"",
 		}
 	end
 

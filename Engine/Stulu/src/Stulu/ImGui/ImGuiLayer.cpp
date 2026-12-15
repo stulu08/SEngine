@@ -1,18 +1,16 @@
 #include "st_pch.h"
 #include "ImGuiLayer.h"
 
-#include "imgui.h"
-#include "imgui_internal.h"
-
-#include "ImGuizmo.h"
-#include "Gizmo.h"
-
 #include "Stulu/Core/Application.h"
 #include "Stulu/Input/Input.h"
 #include "Stulu/Core/Utils.h"
+#include "Gizmo.h"
 
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl3.h"
+#include "imgui/imgui.h"
+#include "imgui/imgui_internal.h"
+#include "imgui/backends/imgui_impl_glfw.h"
+#include "imgui/backends/imgui_impl_opengl3.h"
+#include "ImGuizmo.h"
 #include <GLFW/glfw3.h>
 
 

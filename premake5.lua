@@ -18,7 +18,6 @@ workspace "Stulu"
 		"Engine/Stulu/Stulu.lua",
 		"Engine/Editor/Editor.lua",
 		"Engine/ScripCore/ScripCore.lua",
-		"Engine/Launcher/Launcher.lua",
 		"README.md"
 	}
 	architecture "x86_64"
@@ -46,7 +45,9 @@ workspace "Stulu"
 
 staticBuild = false
 
+SdkDir = ""
 include "Dependencies/Dependencies.lua"
+include "Engine/Stulu/Content/SDK/SDK.lua"
 
 include "Dependencies/PhysX"
 group "Dependencies"
@@ -61,7 +62,5 @@ include "Dependencies/glslang-xs/project.lua"
 group "Engine"
 include "Engine/Stulu/Stulu.lua"
 include "Engine/Editor/Editor.lua"
-include "Engine/Vulkan/Vulkan.lua"
 include "Engine/ScriptCore/ScriptCore.lua"
-include "Engine/Launcher/Launcher.lua"
 group ""

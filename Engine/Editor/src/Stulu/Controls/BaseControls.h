@@ -1,13 +1,8 @@
 #pragma once
-#include <imgui/imgui.h>
-#include <imgui/misc/cpp/imgui_stdlib.h>
-#include <imgui_internal.h>
-
-#include <functional>
-
 #include "Stulu/MainLayer.h"
 #include "Stulu/Style.h"
 #include "Icons.h"
+#include <functional>
 
 namespace Editor {
 	namespace Controls {

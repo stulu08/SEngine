@@ -1,11 +1,10 @@
 #pragma once
 #include <string>
-#include <imgui/imgui.h>
-
 #include <Stulu/Debug/Profiler.h>
 #include <Stulu/Events/Event.h>
-
 #include "Stulu/App.h"
+#include "Stulu/Style.h"
+
 namespace Editor {
 	class Panel {
 	public:

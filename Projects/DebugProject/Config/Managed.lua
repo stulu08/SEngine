@@ -17,7 +17,7 @@ project "Managed Assembly"
 		"System.Net.Http",
 		"System.Xml",
 		"System.Xml.Linq",
-		"%{LibraryDir.StuluManaged}/Stulu.ScriptCore.dll",
+		"%{SdkLibraryDir.StuluManaged}/Stulu.ScriptCore.dll",
 	}
 	files
 	{

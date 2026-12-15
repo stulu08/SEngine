@@ -1,12 +1,15 @@
 #pragma once
+#ifndef YAML_CPP_DLL
+#define YAML_CPP_DLL
+#endif
+#include "YAML_GLMEXT.h"
 #include <yaml-cpp/yaml.h>
 #include <glm/glm.hpp>
+#include <entt.hpp>
 
-#include <Stulu/Renderer/Texture.h>
+#include "Stulu/Renderer/Texture.h"
 #include "Stulu/Physics/PhysicsMaterial.h"
 #include "Stulu/Types/UUID.h"
-#include "YAML_GLMEXT.h"
-#include <entt.hpp>
 
 namespace Stulu {
 	class AssetsManager;

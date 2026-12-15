@@ -35,6 +35,7 @@
 		#else
 			#define STULU_API __declspec(dllimport)
 		#endif // ST_DLL_BUILD
+	#define IMGUI_API STULU_API
 	#else
 		#define ST_STATIC_BUILD
 		#define PX_PHYSX_STATIC_LIB

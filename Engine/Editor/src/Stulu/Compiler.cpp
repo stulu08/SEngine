@@ -1,7 +1,5 @@
 #include "Compiler.h"
-
 #include "App.h"
-
 #include <Stulu/Core/Core.h>
 #include <StuluPremake.h>
 #include <filesystem>
@@ -13,14 +11,7 @@ namespace Editor {
 
 
 	bool PremakeCompiler::GenerateBuildFiles() {
-		// SEngine\Engine\Build\Release-windows-x86_64\Editor
-		const auto& cPath = std::filesystem::absolute(std::filesystem::current_path());
-		// SEngine
-		const auto& instalPath = std::filesystem::absolute(cPath.string() + "/../../../../");
-		if (!std::filesystem::exists(instalPath.string() + "/Dependencies")) {
-			ST_CRITICAL("Not able to find engine installation directory! Found: {0}", instalPath);
-			return false;
-		}
+		const auto& instalPath = std::filesystem::absolute(std::filesystem::current_path());
 
 		const std::string installDir = "--InstallDir=" + instalPath.string();
 		const char* options[1];
@@ -29,7 +20,7 @@ namespace Editor {
 		int success = stulu_premake_exec_options(m_target.c_str(), ST_PREMAKE_ACTION_VS2022, options, 1);
 
 		// had a bug only in debug mode, where the premake func didnt change the path back
-		std::filesystem::current_path(cPath);
+		std::filesystem::current_path(instalPath);
 		return success == 0;
 	}
 

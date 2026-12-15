@@ -5,8 +5,6 @@
 #include <Stulu/Resources.h>
 #include <Stulu/Resources/Resources.h>
 #include <Stulu/Resources/AssetsManager.h>
-#include <imgui/imgui_internal.h>
-#include <imgui/misc/cpp/imgui_stdlib.h>
 #include <magic_enum/magic_enum.hpp>
 
 using namespace Stulu;

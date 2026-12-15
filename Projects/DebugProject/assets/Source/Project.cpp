@@ -12,6 +12,11 @@ public:
 
 class APP_API MyProject : public Stulu::Module {
 public:
+    MyProject::MyProject() 
+        : Module("My/Project") {
+
+    }
+
 	virtual void onAttach() override {
         Stulu::EventCaller::RegisterLayer<ProjectLayer>();
         Stulu::Component::Register<FreeCamera>("FreeCameraComponent", "FreeCameraComponent");
