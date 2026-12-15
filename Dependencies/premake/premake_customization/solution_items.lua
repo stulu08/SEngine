@@ -22,3 +22,14 @@ premake.override(premake.vstudio.sln2005, "projects", function(base, wks)
 	end
 	base(wks)
 end)
+
+premake.override(premake.vstudio.sln2026, "projects", function(base, wks)
+	if wks.solution_items and #wks.solution_items > 0 then
+		premake.push('<Folder Name="/Solution Items/">')
+		for _, path in ipairs(wks.solution_items) do
+			premake.w('<File Path="%s" />', path)
+		end
+		premake.pop('</Folder>')
+	end
+	base(wks)
+end)

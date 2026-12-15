@@ -17,7 +17,7 @@ workspace "Stulu"
 		"Dependencies/Dependencies.lua",
 		"Engine/Stulu/Stulu.lua",
 		"Engine/Editor/Editor.lua",
-		"Engine/ScripCore/ScripCore.lua",
+		"Engine/ScriptCore/ScriptCore.lua",
 		"README.md"
 	}
 	architecture "x86_64"
@@ -53,7 +53,6 @@ include "Dependencies/PhysX"
 group "Dependencies"
 include "Dependencies/GLFW"
 include "Dependencies/Glad"
-include "Dependencies/imgui"
 include "Dependencies/assimp"
 include "Dependencies/yaml-cpp"
 include "Dependencies/ImGuizmo"
