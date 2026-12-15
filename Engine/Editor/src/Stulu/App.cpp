@@ -51,6 +51,7 @@ Stulu::Application* Stulu::CreateApplication(int argc, char** argv) {
 	info.AppAssetPath = project.GetAssetPath();;
 	info.AppCachePath = project.GetCachePath();
 	info.AppManagedAssembly = managedAssembly;
+	info.AppNativeAssembly = project.PrepareNativeAssembly();
 	info.HideWindowOnSart = false;
 	info.EnableImgui = true;
 	info.StartPhysicsEngine = true;

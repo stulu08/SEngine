@@ -60,5 +60,9 @@ namespace Stulu {
 		static std::string getCurrentWorkingDirectory();
 
 		static MemoryUsageInfo getMemoryUsage();
+
+		// returns nullptr on failure, the library stays loaded until the process ends
+		static void* loadLibrary(const std::string& path);
+		static void* getLibraryFunction(void* library, const char* name);
 	};
 }

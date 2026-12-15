@@ -140,6 +140,15 @@ namespace Stulu {
 
 		return { totalVirtualMem,virtualMemUsed,virtualMemUsedByMe,totalPhysMem,physMemUsed,physMemUsedByMe };
 	}
+	void* Platform::loadLibrary(const std::string& path) {
+		HMODULE library = LoadLibraryW(std::filesystem::absolute(path).c_str());
+		if (!library)
+			CORE_ERROR("Could not load library {0}, error code: {1}", path, GetLastError());
+		return library;
+	}
+	void* Platform::getLibraryFunction(void* library, const char* name) {
+		return reinterpret_cast<void*>(GetProcAddress((HMODULE)library, name));
+	}
 	int Platform::Message(const std::string& title, const std::string& msg, uint32_t type) {
 		return MessageBoxA(NULL, msg.c_str(), title.c_str(), type);
 	}

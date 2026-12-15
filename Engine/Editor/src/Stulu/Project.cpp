@@ -12,6 +12,22 @@ namespace Editor {
 		return m_compiler.Compile(StandartBuildConfig, includeRuntime);
 	}
 
+	std::string Project::PrepareNativeAssembly() const {
+		const std::string source = GetBinariesPath() + "/Native/NativeAssembly.dll";
+		if (!HasNativeAssembly() || !std::filesystem::exists(source))
+			return "";
+
+		const std::string target = GetCachePath() + "/Loaded/NativeAssembly.dll";
+		std::error_code error;
+		std::filesystem::create_directories(GetCachePath() + "/Loaded", error);
+		std::filesystem::copy_file(source, target, std::filesystem::copy_options::overwrite_existing, error);
+		if (error) {
+			ST_ERROR("Could not copy the native assembly: {0}", error.message());
+			return "";
+		}
+		return target;
+	}
+
 	std::string Project::GetBinariesPath(BuildConfiguration config) const {
 		std::string assemblyFolder = m_path + "/Data/";
 		switch (config)
