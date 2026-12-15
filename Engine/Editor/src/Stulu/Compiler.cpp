@@ -3,6 +3,8 @@
 #include <Stulu/Core/Log.h>
 
 #include <filesystem>
+#include <fstream>
+#include <set>
 #include <thread>
 
 namespace Editor {
@@ -31,6 +33,18 @@ namespace Editor {
 		while (!result.empty() && (result.back() == '\n' || result.back() == '\r'))
 			result.pop_back();
 		return result;
+	}
+
+	// MSBuild writes to the console, which neither the log nor the Dist editor has
+	static void LogErrors(const std::string& file) {
+		std::ifstream stream(file);
+		std::set<std::string> reported;
+		for (std::string line; std::getline(stream, line);) {
+			// byte order mark and project number
+			line.erase(0, line.find_first_not_of("\xEF\xBB\xBF 0123456789>"));
+			if (line.find("error") != std::string::npos && reported.insert(line).second)
+				ST_ERROR("{0}", line);
+		}
 	}
 
 	bool ProjectCompiler::FindToolchain(Toolchain& toolchain) const {
@@ -90,17 +104,20 @@ namespace Editor {
 			targets += ";Runtime";
 
 		ST_INFO("Compiling project");
+		const std::string errorLog = m_cache + "/CompileErrors.log";
 		const bool success = Execute("\"" + toolchain.msbuild + "\""
 			+ " \"" + m_project + "/Assembly" + toolchain.solutionExtension + "\""
 			+ " \"-target:" + targets + "\""
 			+ " -property:Configuration=" + ToString(config)
 			+ " -verbosity:minimal -nologo"
+			+ " \"-fileLoggerParameters1:LogFile=" + errorLog + ";ErrorsOnly;Encoding=UTF-8\""
 			+ " -maxcpucount:" + std::to_string(std::max(std::thread::hardware_concurrency() / 2u, 1u)));
 
 		if (success) {
 			ST_INFO("Compiling finished");
 		}
 		else {
+			LogErrors(errorLog);
 			ST_ERROR("Compiling failed");
 		}
 		return success;

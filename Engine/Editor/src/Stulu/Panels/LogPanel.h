@@ -49,9 +49,6 @@ namespace Editor {
 	};
 
 	class MemoryLogSink : public spdlog::sinks::base_sink<std::mutex> {
-	public:
-		std::vector<LogEntry> log_entries;
-
 	protected:
 		void sink_it_(const spdlog::details::log_msg& msg) override {
 			// Clone message into string

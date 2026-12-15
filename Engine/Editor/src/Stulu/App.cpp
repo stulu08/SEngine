@@ -30,6 +30,11 @@ Stulu::Application* Stulu::CreateApplication(int argc, char** argv) {
 	Editor::Prefrences prefrences = project.GetConfigPath() + "/Prefrences.ini";
 
 	Log::AddFileSink(project.GetPath() + "/Logs/" + Log::generateTimeString() + ".log");
+	// added before compiling, so the log panel also shows errors from the start
+	auto panelSink = createRef<Editor::MemoryLogSink>();
+	panelSink->set_formatter(std::make_unique<spdlog::pattern_formatter>("%v"));
+	Log::AddSink(panelSink);
+
 	ST_INFO("Loading project: {0}", project.GetPath());
 
 	const std::string managedAssembly = project.GetBinariesPath() + "/Managed/ManagedAssembly.dll";

@@ -33,15 +33,8 @@ namespace Editor {
 	static Mono::Method debugMethod = nullptr;
 
 	void MainLayer::onAttach() {
-		{
-			AddPanel<LogPanel>();
-			auto sink = createRef<MemoryLogSink>();
-			sink->set_formatter(std::make_unique<spdlog::pattern_formatter>("%v"));
-			Log::AddSink(sink);
-			m_logPanel = &GetPanel<LogPanel>();
-		}
-
-
+		AddPanel<LogPanel>();
+		m_logPanel = &GetPanel<LogPanel>();
 
 		AddPanel<HierarchyPanel>();
 		AddPanel<ProfilingPanel>();
