@@ -14,11 +14,6 @@ namespace Editor {
         m_clearOnPlay = App::get().GetPrefs().GetAs<bool>("ClearOnPlay", true);
 	}
     
-    LogPanel::~LogPanel() {
-        App::get().GetPrefs().Section("Log");
-        App::get().GetPrefs().Set("ClearOnPlay", m_clearOnPlay);
-    }
-
     void LogPanel::Update() {
         if (s_alert) {
             //ImGui::SetWindowFocus(GetDisplayName().c_str());
@@ -32,13 +27,9 @@ namespace Editor {
 			Clear();
 		}
         ImGui::SameLine();
-        if (m_clearOnPlay) {
-            if (ImGui::Button(ICON_FK_CHECK " Clear on Play")) {
-                m_clearOnPlay = !m_clearOnPlay;
-            }
-        }
-        else if(ImGui::Button("Clear on Play")) {
+        if (ImGui::Button(m_clearOnPlay ? ICON_FK_CHECK " Clear on Play" : "Clear on Play")) {
             m_clearOnPlay = !m_clearOnPlay;
+            App::get().GetPrefs().Set("Log", "ClearOnPlay", (bool)m_clearOnPlay);
         }
 
 

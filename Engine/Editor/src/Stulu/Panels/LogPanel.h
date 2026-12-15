@@ -16,7 +16,7 @@ namespace Editor {
 	class LogPanel : public Panel {
 	public:
 		LogPanel();
-		virtual ~LogPanel();
+		virtual ~LogPanel() = default;
 
 		virtual void Update();
 
