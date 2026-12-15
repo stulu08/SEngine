@@ -1,6 +1,7 @@
 include "./Dependencies/premake/premake_customization/solution_items.lua"
 include "./Dependencies/premake/premake_customization/generate_doc.lua"
 include "./Dependencies/premake/premake_customization/slnx_csharp_platform.lua"
+include "./Dependencies/premake/premake_customization/sync_folder.lua"
 
 workspace "Stulu"
 	startproject "Editor"

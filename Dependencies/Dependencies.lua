@@ -4,6 +4,7 @@ end
 
 outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
 BuildDir = "%{InstallDir}/Engine/Build/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+EngineOutputDir = BuildDir .. "/Editor"
 Dependencies = "%{InstallDir}/Dependencies"
 
 ProjectDir = {}
