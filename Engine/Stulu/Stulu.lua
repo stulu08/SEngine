@@ -128,8 +128,6 @@ project "Stulu"
 		"{COPYDIR} \"%{cfg.targetdir}\" \"%{ProjectDir.Stulu}/Result/SDK/Native/\"",
 		-- copy managed binaries
 		"{COPYDIR} \"%{ProjectDir.ScriptCore}/bin/".. outputdir .."\" \"%{ProjectDir.Stulu}/Result/SDK/Managed/\"",
-		-- copy sdk file
-		"{COPYFILE} \"%{ProjectDir.Stulu}/SDK.lua\" \"%{ProjectDir.Stulu}/Result/SDK/SDK.lua\"",
 		-- copy include
 		"{COPYDIR} \"%{IncludeDir.Stulu}\" \"%{ProjectDir.Stulu}/Result/SDK/Stulu\"",
 		"{COPYDIR} \"%{IncludeDir.spdlog}\" \"%{ProjectDir.Stulu}/Result/SDK/spdlog\"",
