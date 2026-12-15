@@ -42,6 +42,7 @@ project "Launcher"
 	}
 	links
 	{
+		"ImGui",
 		"Stulu"
 	}
 

@@ -147,7 +147,7 @@ namespace Stulu::Launcher {
 		const float width = m_contentAreaWidth / 2.0f;
 		const float height = m_contentAreaWidth / 2.0f * aspect;
 		ImGui::SetCursorPosX((ImGui::GetWindowSize().x - width) * 0.5f);
-		ImGui::Image(m_logoTexture, { width, height }, { 0,1 }, { 1,0 });
+		ImGui::Image(m_logoTexture.get(), { width, height }, { 0,1 }, { 1,0 });
 	}
 	void LauncherLayer::drawMainWindow() {
 		if (m_showHome) {
