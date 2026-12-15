@@ -10,6 +10,9 @@ namespace Stulu {
 		None, Vertex, Fragment, Geometry, Compute
 	};
 
+	// found by fmt via ADL, makes the type loggable
+	inline uint32_t format_as(ShaderType type) { return static_cast<uint32_t>(type); }
+
 	inline ShaderType ShaderTypeFromString(std::string type) {
 		std::transform(type.begin(), type.end(), type.begin(), [](char c) -> char { return std::toupper(c); });
 

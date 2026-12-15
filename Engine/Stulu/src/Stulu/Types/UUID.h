@@ -18,6 +18,9 @@ namespace Stulu {
 	};
 
 	inline UUID UUID::null = UUID(0);
+
+	// found by fmt via ADL, makes the type loggable
+	inline uint64_t format_as(const UUID& uuid) { return uuid; }
 }
 
 namespace std {

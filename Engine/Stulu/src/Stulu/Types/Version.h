@@ -16,7 +16,7 @@ struct Version {
 		return ST_MAKE_VERSION(major, minor, patch);
 	}
 
-	std::string to_string() {
+	std::string to_string() const {
 		return std::to_string(major) + "." + std::to_string(minor) + "." + std::to_string(patch);
 	}
 };
@@ -24,6 +24,9 @@ struct Version {
 inline std::ostream& operator<<(std::ostream& os, const Version& e) {
 	return os << e.major << "." << e.minor << "." << e.patch;
 }
+
+// found by fmt via ADL, makes the type loggable
+inline std::string format_as(const Version& version) { return version.to_string(); }
 
 #define ST_ENGINE_VERSION Version(ST_ENGINE_VERSION_MAJOR, ST_ENGINE_VERSION_MINOR, ST_ENGINE_VERSION_PATCH)
 #define ST_ENGINE_VERSION_STR (ST_STRINGIFY(ST_ENGINE_VERSION_MAJOR) "." ST_STRINGIFY(ST_ENGINE_VERSION_MINOR) "." ST_STRINGIFY(ST_ENGINE_VERSION_PATCH))
