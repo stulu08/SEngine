@@ -123,6 +123,8 @@ project "Stulu"
 		}),
 
 		-- sdk
+		sync_folder("%{Dependencies}/premake", EngineOutputDir .. "/SDK/Premake", { "premake5.exe" }, { recursive = false }),
+		sync_folder("%{Dependencies}/premake/premake_customization", EngineOutputDir .. "/SDK/Premake", { "slnx_csharp_platform.lua" }),
 		sync_folder("%{cfg.targetdir}", EngineOutputDir .. "/SDK/Native", { "Stulu.lib", "Stulu.pdb" }, { recursive = false }),
 		sync_folder("%{ProjectDir.yaml_cpp}/bin/" .. outputdir .. "/yaml-cpp", EngineOutputDir .. "/SDK/Native", { "yaml-cpp.lib", "yaml-cpp.pdb" }),
 		sync_folder("%{ProjectDir.ScriptCore}/bin/" .. outputdir, EngineOutputDir .. "/SDK/Managed", nil, mirror),

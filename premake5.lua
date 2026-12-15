@@ -46,9 +46,7 @@ workspace "Stulu"
 
 staticBuild = false
 
-SdkDir = ""
 include "Dependencies/Dependencies.lua"
-include "Engine/Stulu/Content/SDK/SDK.lua"
 
 include "Dependencies/PhysX"
 group "Dependencies"
@@ -57,7 +55,6 @@ include "Dependencies/Glad"
 include "Dependencies/assimp"
 include "Dependencies/yaml-cpp"
 include "Dependencies/ImGuizmo"
-include "Dependencies/premake-core-static-lib/premake5-proj.lua"
 include "Dependencies/glslang-xs/project.lua"
 group "Engine"
 include "Engine/Stulu/Stulu.lua"

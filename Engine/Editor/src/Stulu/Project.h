@@ -8,7 +8,8 @@ namespace Editor {
 	public:
 		Project(const std::string& folder);
 
-		void Compile(const BuildSettings& settings);
+		bool Compile(bool includeRuntime = false);
+		bool HasNativeAssembly() const { return m_compiler.HasNativeAssembly(); }
 		std::string GetBinariesPath(BuildConfiguration settings = StandartBuildConfig) const;
 
 		inline const std::string GetPath() const { return m_path; }
@@ -21,7 +22,6 @@ namespace Editor {
 		std::string m_path;
 		std::string m_name;
 
-		PremakeCompiler m_premakeCompiler;
-		EngineCompiler m_engineCompiler;
+		ProjectCompiler m_compiler;
 	};
 }

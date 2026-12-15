@@ -2,6 +2,7 @@ Assets/Sponza
 
 # Files
 *.sln
+*.slnx
 *.csproj
 *.vcxproj
 *.vcxproj.filters

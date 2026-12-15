@@ -33,13 +33,11 @@ project "Editor"
 		"%{IncludeDir.glm}",
 		"%{IncludeDir.entt}",
 		"%{IncludeDir.yaml_cpp}",
-		"%{IncludeDir.ImGui}",
-		"%{IncludeDir.premake}"
+		"%{IncludeDir.ImGui}"
 	}
 	links
 	{
 		"Stulu", 
-		"Premake5",
 		"yaml-cpp"
 	}
 	-- the commands below also publish files Visual Studio does not track, like shaders

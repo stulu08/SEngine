@@ -32,8 +32,11 @@ Stulu::Application* Stulu::CreateApplication(int argc, char** argv) {
 	Log::AddFileSink(project.GetPath() + "/Logs/" + Log::generateTimeString() + ".log");
 	ST_INFO("Loading project: {0}", project.GetPath());
 
-	//project.Compile(Editor::EditorBuildSettings);
-	project.Compile(Editor::ManagedOnlyBuildSettings);
+	const std::string managedAssembly = project.GetBinariesPath() + "/Managed/ManagedAssembly.dll";
+	if (!project.Compile() && !std::filesystem::exists(managedAssembly)) {
+		Platform::Message("Stulu Editor", "The project could not be compiled, see the log in " + project.GetPath() + "/Logs");
+		std::exit(EXIT_FAILURE);
+	}
 
 	prefrences.Section("Window");
 	ApplicationInfo info;
@@ -47,8 +50,7 @@ Stulu::Application* Stulu::CreateApplication(int argc, char** argv) {
 	info.AppPath = project.GetPath();;
 	info.AppAssetPath = project.GetAssetPath();;
 	info.AppCachePath = project.GetCachePath();
-	info.AppManagedAssembly = project.GetBinariesPath() + "/Managed/ManagedAssembly.dll";
-	info.AppNativeAssembly = project.GetBinariesPath() + "/Native/NativeAssembly.dll";
+	info.AppManagedAssembly = managedAssembly;
 	info.HideWindowOnSart = false;
 	info.EnableImgui = true;
 	info.StartPhysicsEngine = true;

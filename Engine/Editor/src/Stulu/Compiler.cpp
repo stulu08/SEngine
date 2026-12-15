@@ -1,101 +1,108 @@
 #include "Compiler.h"
-#include "App.h"
-#include <Stulu/Core/Core.h>
-#include <StuluPremake.h>
+
+#include <Stulu/Core/Log.h>
+
 #include <filesystem>
-#include <fstream>
+#include <thread>
 
 namespace Editor {
-	PremakeCompiler::PremakeCompiler(const std::string& target)
-		: m_target(target) {}
-
-
-	bool PremakeCompiler::GenerateBuildFiles() {
-		const auto& instalPath = std::filesystem::absolute(std::filesystem::current_path());
-
-		const std::string installDir = "--InstallDir=" + instalPath.string();
-		const char* options[1];
-		options[0] = installDir.c_str();
-
-		int success = stulu_premake_exec_options(m_target.c_str(), ST_PREMAKE_ACTION_VS2022, options, 1);
-
-		// had a bug only in debug mode, where the premake func didnt change the path back
-		std::filesystem::current_path(instalPath);
-		return success == 0;
+	static const char* ToString(BuildConfiguration config) {
+		switch (config)
+		{
+		case BuildConfiguration::Debug: return "Debug";
+		case BuildConfiguration::Release: return "Release";
+		default: return "Dist";
+		}
 	}
 
-	bool EngineCompiler::CompileAssemblies(const BuildSettings& settings) {
-		ST_INFO("Compiling Project Assembly");
+	// cmd.exe removes the outer quotes, without them it would strip those of the executable path
+	static bool Execute(const std::string& command) {
+		return system(("\"" + command + "\"").c_str()) == 0;
+	}
 
-		std::string buildScript = GenerateBuildScript(settings);
-		std::string buildCmd = "call " + buildScript;
+	static std::string ReadFirstLine(const std::string& command) {
+		std::string result;
+		if (FILE* pipe = _popen(("\"" + command + "\"").c_str(), "r")) {
+			char buffer[1024];
+			if (fgets(buffer, sizeof(buffer), pipe))
+				result = buffer;
+			_pclose(pipe);
+		}
+		while (!result.empty() && (result.back() == '\n' || result.back() == '\r'))
+			result.pop_back();
+		return result;
+	}
 
-		if (system(buildCmd.c_str())) {
-			ST_ERROR("Compiling failed");
+	bool ProjectCompiler::FindToolchain(Toolchain& toolchain) const {
+		const std::string vswhere = "\"Data\\vswhere\\vswhere.exe\" -latest -products * -requires Microsoft.Component.MSBuild";
+
+		// previews are only used when there is no stable release
+		for (const std::string& query : { vswhere, vswhere + " -prerelease" }) {
+			const std::string path = ReadFirstLine(query + " -property installationPath");
+			const std::string version = ReadFirstLine(query + " -property installationVersion");
+			if (path.empty() || version.empty())
+				continue;
+
+			const int major = std::atoi(version.c_str());
+			if (major >= 18) {
+				toolchain.premakeAction = "vs2026";
+				toolchain.solutionExtension = ".slnx";
+			}
+			else if (major == 17) {
+				toolchain.premakeAction = "vs2022";
+				toolchain.solutionExtension = ".sln";
+			}
+			else {
+				continue;
+			}
+			toolchain.msbuild = path + "\\MSBuild\\Current\\Bin\\MSBuild.exe";
+			return true;
+		}
+		ST_ERROR("Visual Studio 2022 or newer is required to compile projects");
+		return false;
+	}
+
+	bool ProjectCompiler::GenerateSolution(const Toolchain& toolchain) const {
+		const std::string installDir = std::filesystem::current_path().string();
+		return Execute("\"SDK\\Premake\\premake5.exe\" " + toolchain.premakeAction
+			+ " \"--file=" + m_project + "/premake5.lua\""
+			+ " \"--InstallDir=" + installDir + "\"");
+	}
+
+	bool ProjectCompiler::HasNativeAssembly() const {
+		return std::filesystem::exists(m_cache + "/Native Assembly.vcxproj");
+	}
+
+	bool ProjectCompiler::Compile(BuildConfiguration config, bool includeRuntime) {
+		Toolchain toolchain;
+		if (!FindToolchain(toolchain))
+			return false;
+
+		if (!GenerateSolution(toolchain)) {
+			ST_ERROR("Generating the project solution failed");
 			return false;
 		}
-		ST_INFO("Compiling finished")
-		return true;
-	}
 
-	std::string EngineCompiler::GenerateBuildScript(const BuildSettings& settings) {
-		if (!std::filesystem::exists(m_cache))
-			std::filesystem::create_directories(m_cache);
+		std::string targets = "Managed Assembly";
+		if (HasNativeAssembly())
+			targets += ";Native Assembly";
+		if (includeRuntime)
+			targets += ";Runtime";
 
-		const std::string file = m_cache + "/Build.bat";
-		std::ofstream fileStream;
-		fileStream.open(file, std::ios::out);
+		ST_INFO("Compiling project");
+		const bool success = Execute("\"" + toolchain.msbuild + "\""
+			+ " \"" + m_project + "/Assembly" + toolchain.solutionExtension + "\""
+			+ " \"-target:" + targets + "\""
+			+ " -property:Configuration=" + ToString(config)
+			+ " -verbosity:minimal -nologo"
+			+ " -maxcpucount:" + std::to_string(std::max(std::thread::hardware_concurrency() / 2u, 1u)));
 
-		if (!fileStream.is_open()) {
-			ST_ASSERT(false, "Building failed");
-			return "";
+		if (success) {
+			ST_INFO("Compiling finished");
 		}
-		fileStream << "@echo off\n";
-		// Data path for vswhere hard coded, execution possible before application init
-		fileStream << R"(FOR /F "tokens=*" %%g IN ('"Data\vswhere\vswhere.exe" )";
-		fileStream << R"(-latest -prerelease -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe') do (SET VAR=%%g))" << std::endl;
-		fileStream << R"("%VAR%" )";
-		fileStream << m_target << "/Assembly.sln /p:Configuration=";
-
-		switch (settings.config)
-		{
-		case BuildConfiguration::Debug:
-			fileStream << "Debug";
-			break;
-		case BuildConfiguration::Release:
-			fileStream << "Release";
-			break;
-		case BuildConfiguration::Dist:
-			fileStream << "Dist";
-			break;
+		else {
+			ST_ERROR("Compiling failed");
 		}
-
-		fileStream << " /target:";
-
-		bool appendSemicolon = false;
-		if (settings.targets & BuildTarget::Managed) {
-			fileStream << "\"Managed Assembly\"";
-			appendSemicolon = true;
-		}
-		if (settings.targets & BuildTarget::Native) {
-			if (appendSemicolon)
-				fileStream << ';';
-
-			fileStream << "\"Native Assembly\"";
-			appendSemicolon = true;
-		}
-		if (settings.targets & BuildTarget::Runtime) {
-			if (appendSemicolon)
-				fileStream << ';';
-
-			fileStream << "\"Runtime\"";
-		}
-
-		fileStream << " -verbosity:minimal -maxcpucount:" << std::max(std::thread::hardware_concurrency() / 2u, 1u);
-		fileStream << " -nologo";
-
-		fileStream.close();
-
-		return file;
+		return success;
 	}
 }
