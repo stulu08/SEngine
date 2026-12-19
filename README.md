@@ -84,11 +84,7 @@ The Stulu Engine is an 3D and 2D Game Engine which is write with the tutorial se
 
 ***
 ### Next
-- Vulkan
-- Much optimization(my code is garbage)
-- More Physics(Joints, Springs, 2D)
-- Shadows
-- File Watcher
+See the [roadmap](docs/roadmap.md).
 
 
 Icons for the Assets Explorer made by [Freepik](https://www.freepik.com) from [www.flaticon.com](https://www.flaticon.com/)

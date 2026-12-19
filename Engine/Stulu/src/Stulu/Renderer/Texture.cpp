@@ -82,13 +82,18 @@ namespace Stulu {
 	Ref<CubeMap> CubeMap::CreateFromYaml(uint32_t resolution, const std::string& cubeMapYamlPath, TextureSettings settings)
 	{
 		YAML::Node data = YAML::LoadFile(cubeMapYamlPath);
-		std::string right = AssetsManager::GlobalInstance().GetRaw(data["right"].as<UUID>())->GetPath();
-		std::string left = AssetsManager::GlobalInstance().GetRaw(data["left"].as<UUID>())->GetPath();
-		std::string top = AssetsManager::GlobalInstance().GetRaw(data["top"].as<UUID>())->GetPath();
-		std::string bottom = AssetsManager::GlobalInstance().GetRaw(data["bottom"].as<UUID>())->GetPath();
-		std::string front = AssetsManager::GlobalInstance().GetRaw(data["front"].as<UUID>())->GetPath();
-		std::string back = AssetsManager::GlobalInstance().GetRaw(data["back"].as<UUID>())->GetPath();
-		return CubeMap::CreateFromFacesList(resolution, { right,left,top,bottom,front,back }, settings);
+		std::vector<std::string> faces;
+		for (const char* face : { "right", "left", "top", "bottom", "front", "back" }) {
+			const SharedAssetData* texture = AssetsManager::GlobalInstance().GetRaw(data[face].as<UUID>());
+			if (!texture || texture->IsMemoryLoaded()) {
+				CORE_ERROR("The {0} texture of the skybox is missing: {1}", face, cubeMapYamlPath);
+				if (settings.format == TextureFormat::Auto)
+					settings.format = TextureFormat::RGBA;
+				return CubeMap::Create(resolution, settings);
+			}
+			faces.push_back(texture->GetPath());
+		}
+		return CubeMap::CreateFromFacesList(resolution, faces, settings);
 	}
 
 	Ref<CubeMap> CubeMap::CreateFromEquirectangularMap(uint32_t resolution, const std::string& hdrTexturePath, TextureSettings settings)

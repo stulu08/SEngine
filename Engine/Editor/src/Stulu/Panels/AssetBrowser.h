@@ -1,21 +1,11 @@
 #pragma once
 #include <Stulu/Resources/AssetsManager.h>
 
+#include "Stulu/AssetCreator.h"
 #include "Stulu/Panel.h"
 #include "Stulu/Previewing.h"
 
 namespace Editor {
-
-	class CreateFileOption {
-	public:
-		using ConstructFunction = std::function<CreateFileOption* ()>;
-
-		virtual ~CreateFileOption() = default;
-
-		virtual void Create(const std::filesystem::path& folder) = 0;
-		virtual void DrawImGui() = 0;
-	};
-
 	enum class FileInteractAction {
 		None = 0,
 		LeftClick = 1,
@@ -36,6 +26,7 @@ namespace Editor {
 		virtual void DrawImGuizmo() override {}
 		virtual void PreWindow() override;
 		virtual void PostWindow() override;
+		virtual void Update() override;
 
 		// for files
 		void SetSelcted(const std::filesystem::path& path);
@@ -70,10 +61,11 @@ namespace Editor {
 		
 		Preview m_preview;
 		
-		std::unordered_map<std::string, CreateFileOption::ConstructFunction> m_createFileOptions;
-		CreateFileOption* m_currentCreateOption = nullptr;
-		std::string m_search, m_assetRenameString;
+		std::vector<Stulu::Ref<AssetCreator>> m_creators;
+		std::string m_search;
 		std::filesystem::path m_selectedPopupFile;
+		// deleted in Update, the current frame still draws the textures
+		std::filesystem::path m_pendingDelete;
 
 		float m_rounding = 4.0f;
 		ImVec2 m_indent = { 6.0f, 7.0f };
@@ -82,17 +74,18 @@ namespace Editor {
 		void DrawBrowser();
 		void DrawDirectoryBrowser(const std::filesystem::path& path);
 		void DrawFileContextMenu();
-		void DrawCreateFileModal();
-		void DrawPopUps();
+		void OpenCreateModal(const Stulu::Ref<AssetCreator>& creator);
+		void OpenRenameModal(const std::filesystem::path& path);
+		void OpenDeleteModal(const std::filesystem::path& path);
 		// returns true when double pressed
 		FileInteractAction DrawFileFrame(const std::filesystem::path& path, bool selected = false);
 
 		void DeletePath(const std::filesystem::path& path);
-		void DeleteAsset(const Stulu::UUID& uuid);
+		// works for files and directories
+		bool MovePath(const std::filesystem::path& from, const std::filesystem::path& to);
 		bool DirectoryContainsSub(const std::filesystem::path& path, bool onlyDirs = false);
 
 		bool MoveAsset(const std::filesystem::path& targetDir, Stulu::UUID& receivedUUID);
-		bool RenameAsset(const std::filesystem::path& targetName, Stulu::SharedAssetData* asset);
 
 		Stulu::Texture2D* GetIcon(Stulu::SharedAssetData* asset, const std::string& extension);
 	};

@@ -4,7 +4,10 @@
 #include "Stulu/Resources/AssetData.h"
 #include "Stulu/Serialization/YAML.h"
 
+#include <filesystem>
+#include <functional>
 #include <map>
+#include <vector>
 #include <magic_enum/magic_enum.hpp>
 
 namespace Stulu {
@@ -35,10 +38,24 @@ namespace Stulu {
 		virtual bool AddAsset(std::type_index type, const std::string& path, IDType uuid, bool persisten = false);
 		virtual bool AddAsset(SharedAssetData* asset, IDType uuid, bool persisten = false);
 
+		// An asset that is still referenced stays registered as a memory asset until the application closes
 		virtual void RemoveAsset(IDType uuid);
 
 		// Will trigger the change path event on SharedAssetData
 		bool UpdatePath(IDType uuid, const std::string& newPath);
+
+		// All registered assets of a file or of the files inside a directory
+		std::vector<std::pair<IDType, std::filesystem::path>> GetAssetsAt(const std::filesystem::path& path) const;
+		// Moves a file together with its meta file, or a whole directory, and updates the registered paths
+		bool MovePath(const std::filesystem::path& from, const std::filesystem::path& to);
+		// Deletes a file together with its meta file, or a whole directory, and removes the assets that are gone.
+		// beforeRemove lets the caller release its handles first, otherwise the assets stay loaded as memory assets.
+		void DeletePath(const std::filesystem::path& path, const std::function<void(IDType)>& beforeRemove = {});
+
+		static std::string GetMetaPath(const std::string& path) { return path + ".meta"; }
+		static bool IsMetaFile(const std::filesystem::path& path) { return path.extension() == ".meta"; }
+		// Returns why a file or directory name (UTF-8) can not be used for an asset, or nullptr
+		static const char* FindNameProblem(const std::string& name);
 
 		// Expects an asset file as path, not an .meta file
 		bool ReadFileMeta(MetaInfo* outInfo, const std::string& path) const;

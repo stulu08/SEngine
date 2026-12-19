@@ -85,6 +85,7 @@ namespace Editor {
 		CallPanels<&Panel::InvokeImGui>();
 
 		DrawMenuBar();
+		DrawModal();
 
 		static bool ste = false;
 		if (ImGui::Begin("Debug")) {
@@ -314,6 +315,23 @@ namespace Editor {
 		RenderCommand::setWireFrame(false);
 	}
 
+	void MainLayer::DrawModal() {
+		if (m_nextModal) {
+			m_modal = std::move(m_nextModal);
+			ImGui::OpenPopup(m_modal->GetTitle().c_str());
+		}
+		if (!m_modal)
+			return;
+
+		if (!ImGui::BeginPopupModal(m_modal->GetTitle().c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			m_modal.reset();
+			return;
+		}
+		if (!m_modal->DrawContent())
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
+
 	void MainLayer::DrawMenuBar() {
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
@@ -323,7 +341,7 @@ namespace Editor {
 				if (ImGui::MenuItem("Open Scene", "Ctrl+O")) {
 					OpenScene();
 				}
-				if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, !m_currentScenePath.empty())) {
+				if (ImGui::MenuItem("Save Scene", "Ctrl+S")) {
 					SaveScene(m_currentScenePath, false);
 				}
 				if (ImGui::MenuItem("Save Scene As", "Ctrl+Shift+S")) {
@@ -382,40 +400,45 @@ namespace Editor {
 		ImGui::SetWindowFocus(m_scenePanel->GetID().c_str());
 	}
 	void MainLayer::SaveScene(const std::string& path, bool browse) {
-		if (browse) {
+		if (browse || path.empty()) {
 			std::string recommendPath = path.empty() ? App::get().GetProject().GetAssetPath() : path;
-			std::string scenePath = Platform::saveFile("Scene File (*.scene)\0 *.scene\0All Files (*.*)\0*.*\0", recommendPath.c_str());
-			if (std::filesystem::exists(scenePath))
-				SaveScene(scenePath, false);
+			std::filesystem::path scenePath = Platform::saveFile("Scene File (*.scene)\0 *.scene\0All Files (*.*)\0*.*\0", recommendPath.c_str());
+			if (scenePath.empty())
+				return;
+			if (!scenePath.has_extension())
+				scenePath += ".scene";
 
+			SaveScene(scenePath.string(), false);
 			return;
 		}
 
-		if (std::filesystem::exists(path)) {
-			m_currentScenePath = path;
-			SceneSerializer ss(m_editorScene.get());
-			ss.Serialze(path);
-			ST_TRACE("Saved Scene");
-			ImGui::InsertNotification({ ImGuiToastType::Info, "Scene Saved", path.c_str() });
+		// The open scene's folder may have been deleted in the asset browser.
+		if (!std::filesystem::is_directory(std::filesystem::path(path).parent_path())) {
+			ST_ERROR("Could not save the scene, the folder does not exist: {0}", path);
+			return;
 		}
-		else {
-			ImGui::InsertNotification({ ImGuiToastType::Error, "Error Saving Scene" });
-		}
+
+		m_currentScenePath = path;
+		SceneSerializer ss(m_editorScene.get());
+		ss.Serialze(path);
+		App::get().GetPrefs().Set("Editor", "Scene", path);
+		ST_TRACE("Saved Scene");
+		ImGui::InsertNotification({ ImGuiToastType::Info, "Scene Saved", path.c_str() });
 	}
 	void MainLayer::OpenScene(const std::string& path) {
 		if (IsRuntime() || !std::filesystem::exists(path))
 			return;
 
-		m_currentScenePath = path;
 		Ref<Scene> newScene = createRef<Scene>();
 		SceneSerializer ss(newScene.get());
 		if (ss.Deserialze(path)) {
+			m_currentScenePath = path;
 			OpenScene(newScene);
 			App::get().GetPrefs().Set("Editor", "Scene", path);
 			ImGui::InsertNotification({ ImGuiToastType::Info, "Loaded Scene: %s", path.c_str()});
 		}
 		else {
-			ImGui::InsertNotification({ ImGuiToastType::Error, "Error loading Scene" });
+			ST_ERROR("Could not load the scene: {0}", path);
 		}
 	}
 	void MainLayer::OpenScene() {
@@ -428,6 +451,26 @@ namespace Editor {
 			return;
 		SetScene(scene);
 		ST_TRACE("New Scene loaded");
+	}
+
+	void MainLayer::OnAssetMoved(const std::filesystem::path& from, const std::filesystem::path& to) {
+		m_currentScenePath = RelocatePath(m_currentScenePath, from, to);
+
+		auto& prefs = App::get().GetPrefs();
+		prefs.Section("Editor");
+		const std::string lastScene = prefs.Get("Scene", "");
+		const std::string movedLastScene = RelocatePath(lastScene, from, to);
+		if (movedLastScene != lastScene)
+			prefs.Set("Editor", "Scene", movedLastScene);
+
+		Project& project = App::get().GetProject();
+		std::string& startScene = project.GetSettings().StartScene;
+		const std::string assetFolder = std::filesystem::path(project.GetAssetPath()).generic_string() + "/";
+		const std::string movedStartScene = RelocatePath(assetFolder + startScene, from, to);
+		if (!startScene.empty() && movedStartScene != assetFolder + startScene) {
+			startScene = movedStartScene.substr(assetFolder.size());
+			project.SaveSettings();
+		}
 	}
 
 	void MainLayer::SetScene(Ref<Scene> scene) {

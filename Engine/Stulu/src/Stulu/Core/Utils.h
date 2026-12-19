@@ -2,6 +2,10 @@
 #include <string>
 #include <sstream>
 #include <fstream>
+#include <filesystem>
+#include <algorithm>
+#include <cctype>
+#include <vector>
 #include "Stulu/Core/Log.h"
 
 namespace Stulu {
@@ -79,6 +83,23 @@ namespace Stulu {
 		}
 
 		return result;
+	}
+	inline bool IsSameFile(const std::filesystem::path& a, const std::filesystem::path& b) {
+		std::error_code error;
+		return std::filesystem::equivalent(a, b, error);
+	}
+	// Replaces the from part of a path inside from with to. Compares without case, like the Windows file system.
+	inline std::string RelocatePath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
+		const std::string file = std::filesystem::path(path).generic_string();
+		const std::string source = from.generic_string();
+
+		if (file.size() < source.size() || (file.size() > source.size() && file[source.size()] != '/'))
+			return path;
+
+		const bool inside = std::equal(source.begin(), source.end(), file.begin(), [](unsigned char a, unsigned char b) {
+			return std::tolower(a) == std::tolower(b);
+		});
+		return inside ? to.generic_string() + file.substr(source.size()) : path;
 	}
 	static const std::string& EmptyString() {
 		static std::string str = "";
