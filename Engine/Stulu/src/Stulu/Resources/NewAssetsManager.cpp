@@ -201,6 +201,26 @@ namespace Stulu {
 		return it->second->ChangePath(newPath);
 	}
 
+	const char* AssetsManager::FindNameProblem(const std::string& name) {
+		if (name.empty())
+			return "Enter a name";
+		if (name.find_first_of("<>:\"/\\|?*") != std::string::npos)
+			return "A name can not contain < > : \" / \\ | ? *";
+		if (name.back() == '.' || name.back() == ' ')
+			return "A name can not end with a dot or a space";
+		// meta files are not loaded as assets
+		if (IsMetaFile(std::filesystem::u8path(name)))
+			return "A name can not end with .meta";
+		try {
+			// paths are passed on as narrow strings, which throws for characters outside of the system code page
+			(void)std::filesystem::u8path(name).string();
+		}
+		catch (const std::system_error&) {
+			return "The name contains unsupported characters";
+		}
+		return nullptr;
+	}
+
 	std::vector<std::pair<AssetsManager::IDType, std::filesystem::path>> AssetsManager::GetAssetsAt(const std::filesystem::path& path) const {
 		std::vector<std::pair<IDType, std::filesystem::path>> assets;
 		const auto collect = [&](const std::filesystem::path& file) {

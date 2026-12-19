@@ -54,6 +54,8 @@ namespace Stulu {
 
 		static std::string GetMetaPath(const std::string& path) { return path + ".meta"; }
 		static bool IsMetaFile(const std::filesystem::path& path) { return path.extension() == ".meta"; }
+		// Returns why a file or directory name (UTF-8) can not be used for an asset, or nullptr
+		static const char* FindNameProblem(const std::string& name);
 
 		// Expects an asset file as path, not an .meta file
 		bool ReadFileMeta(MetaInfo* outInfo, const std::string& path) const;

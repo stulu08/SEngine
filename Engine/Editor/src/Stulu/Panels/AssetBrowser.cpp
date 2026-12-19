@@ -28,32 +28,11 @@ namespace Editor {
 		return std::filesystem::exists(path);
 	}
 
-	// Returns the reason why the name can not be used, or nullptr
-	static const char* FindNameProblem(const std::string& name) {
-		if (name.empty())
-			return "Enter a name";
-		if (name.find_first_of("<>:\"/\\|?*") != std::string::npos)
-			return "A name can not contain < > : \" / \\ | ? *";
-		if (name.back() == '.' || name.back() == ' ')
-			return "A name can not end with a dot or a space";
-		// the browser hides these files
-		if (AssetsManager::IsMetaFile(std::filesystem::u8path(name)))
-			return "A name can not end with .meta";
-		try {
-			// paths are passed on as narrow strings, which throws for characters outside of the system code page
-			(void)std::filesystem::u8path(name).string();
-		}
-		catch (const std::system_error&) {
-			return "The name contains unsupported characters";
-		}
-		return nullptr;
-	}
-
 	// currentPath is the file that gets renamed, it may keep its name with a different case
 	static NameInputModal::Validator FileNameValidator(const std::filesystem::path& folder, const std::string& extension,
 		const std::filesystem::path& currentPath = {}) {
 		return [folder, extension, currentPath](const std::string& name) -> const char* {
-			if (const char* problem = FindNameProblem(name))
+			if (const char* problem = AssetsManager::FindNameProblem(name))
 				return problem;
 			const auto target = folder / std::filesystem::u8path(name + extension);
 			if (std::filesystem::exists(target) && (currentPath.empty() || !IsSameFile(target, currentPath)))
