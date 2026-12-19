@@ -2,6 +2,7 @@
 #include "AssemblyManager.h"
 
 #include "Bindings/Bindings.h"
+#include "Bindings/Core/Asset.h"
 #include "Stulu/Core/Application.h"
 #include "Stulu/Resources/Resources.h"
 #include "Stulu/Serialization/YAML.h"
@@ -20,6 +21,9 @@ namespace Stulu {
 	}
 
 	AssemblyManager::~AssemblyManager() {
+		// the objects free their handles while the domain still exists
+		m_appAssembly->Unload();
+		m_scriptCoreAssembly->Unload();
 		m_monoDomain.Set(true);
 		m_coreDomain.Unload();
 
@@ -87,6 +91,7 @@ namespace Stulu {
 		m_events.onDrawGizmos = m_componentClass.GetMethodFromName("Impl_onDrawGizmos", 0);
 		m_events.onDestroy = m_componentClass.GetMethodFromName("Impl_onDestroy", 0);
 		m_events.onSceneExit = m_componentClass.GetMethodFromName("Impl_onSceneExit", 0);
+		m_events.initilize = m_gameObjectAttachedClass.GetMethodFromName("Initilize", 1);
 
 		StuluBindings::LoadCoreBindings();
 		StuluBindings::LoadComponentsBindings();
@@ -95,14 +100,20 @@ namespace Stulu {
 	}
 
 	void AssemblyManager::Reload() {
+		const std::vector<UUID> managedAssets = StuluBindings::AssetHandle::DetachAll();
 		m_appAssembly->Unload();
-		//m_scriptCoreAssembly->Unload();
+		m_scriptCoreAssembly->Unload();
 
-		//CreateAppDomain();
-		//m_scriptCoreAssembly->Load(m_corePath.string());
+		m_monoDomain.Set(true);
+		m_coreDomain.Unload();
+		CreateAppDomain();
+
+		m_scriptCoreAssembly->Load(m_corePath.string(), m_enabledDebugging);
 		m_appAssembly->Load(m_appPath.string(), m_enabledDebugging);
-
 		LoadDefaults();
+
+		// released after the restored fields referenced their assets again, so they are not unloaded in between
+		StuluBindings::AssetHandle::ReleaseDetached(managedAssets);
 	}
 
 	void AssemblyManager::LoadComponents() {

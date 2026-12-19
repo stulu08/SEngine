@@ -43,6 +43,11 @@ namespace Editor {
 
 	AssetBrowser::AssetBrowser(const std::filesystem::path& path)
 		: m_path(path), m_root(path), Panel("Assets") {
+		LoadCreators();
+	}
+
+	void AssetBrowser::LoadCreators() {
+		m_creators.clear();
 		m_creators.push_back(createRef<NativeAssetCreator>("Folder", "", CreateDirectoryAsset));
 		m_creators.push_back(createRef<NativeAssetCreator>("Material", ".smaterial", CreateMaterialAsset));
 		m_creators.push_back(createRef<NativeAssetCreator>("Scene", ".scene", CreateSceneAsset));
@@ -181,7 +186,13 @@ namespace Editor {
 			if (!std::filesystem::exists(path))
 				continue;
 
-			FileInteractAction action = DrawFileFrame(path, IsSelected(path));
+			// New files are registered by the file watcher. Registering them here would give a file that was just
+			// renamed outside of the editor a new id before the watcher moves the old meta file.
+			SharedAssetData* asset = directory.is_directory() ? nullptr : AssetsManager::GlobalInstance().GetFromPath(path.string());
+			if (!directory.is_directory() && !asset)
+				continue;
+
+			FileInteractAction action = DrawFileFrame(path, asset, IsSelected(path));
 
 			if(action == FileInteractAction::Pressed) {
 				SetSelcted(path);
@@ -321,7 +332,7 @@ namespace Editor {
 		return typeString.substr(0, typeString.find("Asset"));
 	}
 
-	FileInteractAction AssetBrowser::DrawFileFrame(const std::filesystem::path& path, bool selected) {
+	FileInteractAction AssetBrowser::DrawFileFrame(const std::filesystem::path& path, SharedAssetData* asset, bool selected) {
 		const float descriptionHeight = m_iconSize / 2.0f;
 		const ImVec2 iconSize(m_iconSize, m_iconSize);
 		const ImVec2 descriptionSize(m_iconSize, descriptionHeight);
@@ -352,10 +363,8 @@ namespace Editor {
 		else if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
 			action = FileInteractAction::RightClick;
 		}
-		SharedAssetData* asset = nullptr;
-
 		// draggin
-		if (std::filesystem::is_directory(path)) {
+		if (isDirectory) {
 			Stulu::UUID receivedUUID = Controls::ReceiveDragDopAsset("", true);
 			if (receivedUUID != Stulu::UUID::null) {
 				MoveAsset(path, receivedUUID);
@@ -367,11 +376,6 @@ namespace Editor {
 			tintColor = ImVec4(1, 1, 1, 1);
 		}
 		else {
-			asset = AssetsManager::GlobalInstance().GetFromPath(path.string());
-			if (!asset) {
-				Stulu::UUID uuid = AssetsManager::GlobalInstance().LoadFile(path.string());
-				asset = AssetsManager::GlobalInstance().GetRaw(uuid);
-			}
 			Controls::DragDropAsset(asset->GetUUID(), asset->GetTypeName());
 		}
 
@@ -437,14 +441,25 @@ namespace Editor {
 	}
 
 	void AssetBrowser::DeletePath(const std::filesystem::path& path) {
+		AssetsManager::GlobalInstance().DeletePath(path, [this](Stulu::UUID uuid) { ReleaseAsset(uuid); });
+		OnFilesChanged();
+	}
+
+	void AssetBrowser::ReleaseAsset(Stulu::UUID uuid) {
 		auto& assetEditor = App::get().GetLayer().GetPanel<AssetEditor>();
-		AssetsManager::GlobalInstance().DeletePath(path, [&](Stulu::UUID uuid) {
-			if (assetEditor.GetAsset() == uuid)
-				assetEditor.SetAsset(Stulu::UUID::null);
-			m_preview.Remove(uuid);
-		});
+		if (assetEditor.GetAsset() == uuid)
+			assetEditor.SetAsset(Stulu::UUID::null);
+		m_preview.Remove(uuid);
+	}
+
+	void AssetBrowser::OnFilesChanged() {
 		if (!std::filesystem::exists(m_selected))
 			ClearSelected();
+
+		std::filesystem::path path = m_path;
+		while (!std::filesystem::is_directory(path) && path != m_root && path.has_parent_path())
+			path = path.parent_path();
+		m_path = std::filesystem::is_directory(path) ? path : m_root;
 	}
 
 	bool AssetBrowser::DirectoryContainsSub(const std::filesystem::path& path, bool onlyDirs) {

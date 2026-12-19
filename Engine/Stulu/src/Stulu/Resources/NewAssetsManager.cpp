@@ -140,6 +140,8 @@ namespace Stulu {
 			return false;
 		}
 
+		RecordWriteTime(uuid, path);
+
 		if (forceLoad) {
 			CORE_TRACE("Loading: {0}", path);
 			asset->IncRef();
@@ -181,6 +183,7 @@ namespace Stulu {
 			return;
 		}
 
+		m_writeTimes.erase(uuid);
 		SharedAssetData* asset = it->second.get();
 		if (asset->UseCount() > 0) {
 			// Handles store raw pointers, so the data has to outlive them. The additional reference prevents
@@ -305,6 +308,153 @@ namespace Stulu {
 				beforeRemove(uuid);
 			RemoveAsset(uuid);
 		}
+	}
+
+	static bool IsSamePath(const std::string& a, const std::string& b) {
+		return a.size() == b.size() && IsPathInside(a, b);
+	}
+
+	void AssetsManager::ApplyFileEvents(const std::vector<FileEvent>& events, const std::function<void(IDType)>& beforeRemove,
+		const std::function<void(IDType)>& afterReload) {
+		// The Explorer moves a file to another folder as removed and added, without its meta file.
+		// Names that were removed more than once in this batch can not be matched.
+		std::unordered_map<std::string, std::string> movedAway;
+		for (const FileEvent& event : events) {
+			if (event.type != FileEvent::Type::Removed || IsMetaFile(event.path))
+				continue;
+			try {
+				const std::string from = CleanPath(event.path.string());
+				if (std::filesystem::exists(from) || !std::filesystem::exists(GetMetaPath(from)))
+					continue;
+				const auto [it, inserted] = movedAway.try_emplace(event.path.filename().string(), from);
+				if (!inserted)
+					it->second.clear();
+			}
+			catch (const std::exception&) {
+				// reported below, the event is handled like all others
+			}
+		}
+
+		std::vector<IDType> missing;
+		for (const FileEvent& event : events) {
+			// the engine writes meta files itself, they follow their asset files
+			if (IsMetaFile(event.path) || (event.type == FileEvent::Type::Renamed && IsMetaFile(event.oldPath)))
+				continue;
+
+			try {
+				const std::string to = CleanPath(event.path.string());
+				std::string from;
+				if (event.type == FileEvent::Type::Renamed) {
+					from = CleanPath(event.oldPath.string());
+				}
+				else if (event.type == FileEvent::Type::Added) {
+					const auto it = movedAway.find(event.path.filename().string());
+					if (it != movedAway.end())
+						from = it->second;
+				}
+				// a renamed directory carries the meta files of its content, a file leaves its meta file behind
+				const std::string oldMeta = GetMetaPath(from), newMeta = GetMetaPath(to);
+				if (!from.empty() && !std::filesystem::exists(from) && std::filesystem::is_regular_file(to) &&
+					std::filesystem::exists(oldMeta) && !std::filesystem::exists(newMeta)) {
+					std::error_code error;
+					std::filesystem::rename(oldMeta, newMeta, error);
+					if (error)
+						CORE_ERROR("Could not move {0}, the asset gets a new id: {1}", oldMeta, error.message());
+				}
+
+				if (event.type == FileEvent::Type::Renamed)
+					SyncPath(event.oldPath, missing, afterReload);
+				SyncPath(event.path, missing, afterReload);
+			}
+			catch (const std::exception& error) {
+				// Names outside of the system code page can not be used as narrow strings, and a broken meta file can not be parsed
+				CORE_WARN("Skipped the changed file {0}: {1}", event.path.u8string(), error.what());
+			}
+		}
+
+		// Removed last, an asset that is still used turns into a memory asset, which a moved file can not find anymore
+		for (IDType uuid : missing) {
+			const auto it = Find(uuid);
+			std::error_code error;
+			if (it == m_assets.end() || it->second->IsMemoryLoaded() || std::filesystem::exists(it->second->GetPath(), error))
+				continue;
+
+			std::filesystem::remove(GetMetaPath(it->second->GetPath()), error);
+			if (beforeRemove)
+				beforeRemove(uuid);
+			RemoveAsset(uuid);
+		}
+	}
+
+	void AssetsManager::SyncPath(const std::filesystem::path& path, std::vector<IDType>& missing, const std::function<void(IDType)>& afterReload) {
+		const std::string cleanPath = CleanPath(path.string());
+
+		for (const auto& [uuid, asset] : m_assets) {
+			if (!asset->IsMemoryLoaded() && IsPathInside(asset->GetPath(), cleanPath) && !std::filesystem::exists(asset->GetPath()))
+				missing.push_back(uuid);
+		}
+
+		std::error_code error;
+		if (std::filesystem::is_directory(path, error)) {
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(path, error)) {
+				if (entry.is_regular_file(error))
+					SyncFile(CleanPath(entry.path().string()), afterReload);
+			}
+		}
+		else if (std::filesystem::is_regular_file(path, error)) {
+			SyncFile(cleanPath, afterReload);
+		}
+	}
+
+	void AssetsManager::SyncFile(const std::string& path, const std::function<void(IDType)>& afterReload) {
+		if (IsMetaFile(path))
+			return;
+
+		MetaInfo meta;
+		if (!ReadFileMeta(&meta, path) || !Contains(meta.uuid)) {
+			LoadFile(path);
+			return;
+		}
+
+		SharedAssetData* asset = Find(meta.uuid)->second.get();
+		// different spellings of one path, like a doubled slash, are still the same file
+		if (IsSamePath(asset->GetPath(), path) || IsSameFile(asset->GetPath(), path)) {
+			ReloadIfChanged(asset, afterReload);
+		}
+		else if (asset->IsMemoryLoaded() || !std::filesystem::exists(asset->GetPath())) {
+			// moved together with its meta file, or restored after it was deleted
+			UpdatePath(meta.uuid, path);
+			ReloadIfChanged(asset, afterReload);
+		}
+		else {
+			CORE_INFO("{0} was copied together with its meta file, the copy gets a new id", path);
+			meta.uuid = IDType();
+			if (WriteFileMeta(meta, path))
+				AddAsset(meta.type, path, meta.uuid);
+		}
+	}
+
+	void AssetsManager::ReloadIfChanged(SharedAssetData* asset, const std::function<void(IDType)>& afterReload) {
+		std::error_code error;
+		const auto writeTime = std::filesystem::last_write_time(asset->GetPath(), error);
+		if (error)
+			return;
+
+		auto [it, inserted] = m_writeTimes.try_emplace(asset->GetUUID(), writeTime);
+		if (!inserted && it->second == writeTime)
+			return;
+		it->second = writeTime;
+
+		// A failed load is logged by the asset. A writer that still holds the file causes another event once it is done.
+		if (asset->Reload() && afterReload)
+			afterReload(asset->GetUUID());
+	}
+
+	void AssetsManager::RecordWriteTime(IDType uuid, const std::string& path) {
+		std::error_code error;
+		const auto writeTime = std::filesystem::last_write_time(path, error);
+		if (!error)
+			m_writeTimes[uuid] = writeTime;
 	}
 
 	bool AssetsManager::ReadFileMeta(MetaInfo* outInfo, const std::string& path) const {

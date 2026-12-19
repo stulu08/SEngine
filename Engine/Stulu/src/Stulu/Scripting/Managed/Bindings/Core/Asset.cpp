@@ -61,9 +61,6 @@ namespace StuluBindings {
 
 	static constexpr size_t kMaxCleanupsPerCall = 10;
 	void AssetHandle::CleanUpAssets(bool checkAll) {
-		if (Mono::Thread::GetCurrent())
-			Mono::Thread::Attach(getManager()->getRootDomain());
-
 		if (checkAll) {
 			CORE_INFO("Running managed GC...");
 			Mono::GC::Collect(Mono::GC::MaxGenerations());
@@ -86,6 +83,27 @@ namespace StuluBindings {
 			}
 		}
 	}
+	std::vector<Stulu::UUID> AssetHandle::DetachAll() {
+		std::scoped_lock lock(g_AssetsMutex);
+		std::vector<Stulu::UUID> assets;
+		for (auto& tracked : g_TrackedAssets) {
+			tracked.gcHandle.Free();
+			assets.push_back(tracked.assetID);
+		}
+		g_TrackedAssets.clear();
+		return assets;
+	}
+
+	void AssetHandle::ReleaseDetached(const std::vector<Stulu::UUID>& assets) {
+		auto& manager = Stulu::AssetsManager::GlobalInstance();
+		for (Stulu::UUID uuid : assets) {
+			if (uuid == Stulu::UUID::null || !manager.Contains(uuid))
+				continue;
+			Stulu::GeneralAsset asset = manager.GetAsset<Stulu::GeneralAsset>(uuid);
+			asset.DecRefCount();
+		}
+	}
+
 	bool AssetHandle::InternalReleaseHandle(AssetHandle::TrackedManagedAsset& target) {
 		Mono::Object targetObject = target.gcHandle.GetTarget();
 		if (!targetObject) {

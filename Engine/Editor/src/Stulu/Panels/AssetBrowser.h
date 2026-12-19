@@ -54,6 +54,14 @@ namespace Editor {
 		inline auto& GetPreview() {
 			return m_preview;
 		}
+
+		// Lets go of an asset before it is removed, so it does not stay loaded as a memory asset
+		void ReleaseAsset(Stulu::UUID uuid);
+		// The shown folder or the selected file may have been removed
+		void OnFilesChanged();
+		// Managed creators hold objects of the loaded app domain
+		void LoadCreators();
+		inline void ClearCreators() { m_creators.clear(); }
 	private:
 		const std::filesystem::path m_root;
 		std::filesystem::path m_path;
@@ -78,7 +86,7 @@ namespace Editor {
 		void OpenRenameModal(const std::filesystem::path& path);
 		void OpenDeleteModal(const std::filesystem::path& path);
 		// returns true when double pressed
-		FileInteractAction DrawFileFrame(const std::filesystem::path& path, bool selected = false);
+		FileInteractAction DrawFileFrame(const std::filesystem::path& path, Stulu::SharedAssetData* asset, bool selected = false);
 
 		void DeletePath(const std::filesystem::path& path);
 		// works for files and directories

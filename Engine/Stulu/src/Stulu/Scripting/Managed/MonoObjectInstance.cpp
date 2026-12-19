@@ -109,7 +109,10 @@ namespace Stulu {
 				return;
 			}
 		}
-		CORE_ERROR("Could not create MonoObjectInstance with classID: ", m_classID);
+		// the class was removed or renamed, the script stays without an object until it exists again
+		m_class = nullptr;
+		m_object = nullptr;
+		CORE_ERROR("Could not create MonoObjectInstance with classID: {0}", m_classID);
 	}
 	void MonoObjectInstance::BackupFields(bool overwrite) {
 		if (!m_reloadFieldsChache || overwrite)

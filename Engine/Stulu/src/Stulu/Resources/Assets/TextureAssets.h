@@ -80,6 +80,8 @@ namespace Stulu {
 		virtual bool Loaded() const override { return m_texture != nullptr; }
 		virtual bool Load() override { return true; }
 		virtual bool Save() const override { return true; }
+		// the texture is set from the outside, the file has nothing to load
+		virtual bool Reload() override { return true; }
 		virtual bool HasExtension(const std::string& extension) const override { return extension == ".srt"; };
 
 		void SetSource(const Ref<Texture2D>& source) {

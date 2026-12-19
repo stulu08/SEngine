@@ -27,6 +27,10 @@ namespace StuluBindings {
 		static uint32_t InitHandle(Stulu::Mono::Object assetHandle, size_t uuid);
 		static void ReleaseHandle(uint32_t gcHandle, size_t uuid);
 		static void CleanUpAssets(bool checkAll = false);
+		// Before the app domain is unloaded: stops tracking all managed assets and returns their ids
+		static std::vector<Stulu::UUID> DetachAll();
+		// Drops the references the managed assets of the unloaded domain held
+		static void ReleaseDetached(const std::vector<Stulu::UUID>& assets);
 
 		struct TrackedManagedAsset {
 			// Mono weak GC handle

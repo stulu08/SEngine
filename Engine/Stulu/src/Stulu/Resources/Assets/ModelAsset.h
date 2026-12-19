@@ -64,6 +64,11 @@ namespace Stulu {
 		}
 		virtual bool Load() override;
 		virtual bool Save() const override { return false; }
+		// Loading registers the meshes and materials of the model as assets, which would be added a second time
+		virtual bool Reload() override {
+			CORE_WARN("Models are loaded again when the project is opened the next time: {0}", GetPath());
+			return false;
+		}
 		virtual bool HasExtension(const std::string& extension) const override {
 			return extension == ".glb" || extension == ".gltf" || extension == ".obj" || extension == ".fbx" || extension == ".blend";
 		};

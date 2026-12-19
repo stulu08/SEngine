@@ -48,6 +48,15 @@ namespace Stulu {
 		virtual void Unload() = 0;
 		virtual bool Load() = 0;
 		virtual bool Save() const { return true; };
+		// Loads the changed file again in place, so handles stay valid. Returns false when loading failed
+		// or the asset type can not be reloaded while it is in use.
+		virtual bool Reload() {
+			// without handles the file is loaded when the asset is used the next time
+			if (IsMemoryLoaded() || UseCount() == 0)
+				return true;
+			Unload();
+			return Load();
+		}
 
 		virtual bool HasExtension(const std::string& extension) const { return false; };
 

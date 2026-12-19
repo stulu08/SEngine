@@ -2,6 +2,7 @@
 #include "AssetHandel.h"
 
 #include "Stulu/Resources/AssetData.h"
+#include "Stulu/Resources/FileWatcher.h"
 #include "Stulu/Serialization/YAML.h"
 
 #include <filesystem>
@@ -29,6 +30,12 @@ namespace Stulu {
 		virtual ~AssetsManager();
 		
 		void LoadDirectoryRecursive(const std::string& path);
+	private:
+		void SyncPath(const std::filesystem::path& path, std::vector<IDType>& missing, const std::function<void(IDType)>& afterReload);
+		void SyncFile(const std::string& path, const std::function<void(IDType)>& afterReload);
+		void ReloadIfChanged(SharedAssetData* asset, const std::function<void(IDType)>& afterReload);
+		void RecordWriteTime(IDType uuid, const std::string& path);
+	public:
 
 		IDType LoadFile(const std::string& path);
 		SharedAssetData* GetFromPath(const std::string& path, bool metaRead = true) const;
@@ -51,6 +58,12 @@ namespace Stulu {
 		// Deletes a file together with its meta file, or a whole directory, and removes the assets that are gone.
 		// beforeRemove lets the caller release its handles first, otherwise the assets stay loaded as memory assets.
 		void DeletePath(const std::filesystem::path& path, const std::function<void(IDType)>& beforeRemove = {});
+
+		// Brings the registry in line with files changed outside of the engine. Decides from what is on disk now
+		// instead of replaying the events, because programs save through temporary files and renames.
+		// beforeRemove works like in DeletePath, afterReload is called for every asset whose file was loaded again.
+		void ApplyFileEvents(const std::vector<FileEvent>& events, const std::function<void(IDType)>& beforeRemove = {},
+			const std::function<void(IDType)>& afterReload = {});
 
 		static std::string GetMetaPath(const std::string& path) { return path + ".meta"; }
 		static bool IsMetaFile(const std::filesystem::path& path) { return path.extension() == ".meta"; }
@@ -111,6 +124,9 @@ namespace Stulu {
 		static AssetsManager& GlobalInstance();
 	protected:
 		AssetMap m_assets;
+		// The write time of each file when it was registered or loaded again, so that moving a file or saving
+		// it from inside the engine does not load it again
+		std::unordered_map<IDType, std::filesystem::file_time_type> m_writeTimes;
 		// used for finding the type from it's name
 		std::unordered_map<std::string, std::type_index> m_typeNameRegistry;
 		// used for finding the type by it's index
