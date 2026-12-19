@@ -61,9 +61,6 @@ namespace StuluBindings {
 
 	static constexpr size_t kMaxCleanupsPerCall = 10;
 	void AssetHandle::CleanUpAssets(bool checkAll) {
-		if (Mono::Thread::GetCurrent())
-			Mono::Thread::Attach(getManager()->getRootDomain());
-
 		if (checkAll) {
 			CORE_INFO("Running managed GC...");
 			Mono::GC::Collect(Mono::GC::MaxGenerations());
