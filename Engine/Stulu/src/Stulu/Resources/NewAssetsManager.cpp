@@ -180,6 +180,15 @@ namespace Stulu {
 			CORE_WARN("Asset not found for deletion");
 			return;
 		}
+
+		SharedAssetData* asset = it->second.get();
+		if (asset->UseCount() > 0) {
+			// Handles store raw pointers, so the data has to outlive them. The additional reference prevents
+			// unloading, because the data could not be loaded a second time.
+			asset->IncRef();
+			asset->ChangePath(MemoryAssetPath);
+			return;
+		}
 		m_assets.erase(it);
 	}
 

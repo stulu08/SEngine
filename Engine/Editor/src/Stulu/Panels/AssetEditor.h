@@ -18,6 +18,7 @@ namespace Editor {
 		~AssetEditor() = default;
 
 		void SetAsset(Stulu::UUID uuid) { m_asset = uuid; }
+		Stulu::UUID GetAsset() const { return m_asset; }
 
 		virtual void DrawImGui() override;
 

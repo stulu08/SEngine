@@ -16,6 +16,8 @@ namespace Editor {
 		inline bool IsCached(Stulu::UUID uuid) const { return m_cache.find(uuid) != m_cache.end(); }
 		inline Stulu::Ref<Stulu::Texture2D> GetCached(Stulu::UUID uuid) { return m_cache.at(uuid).second; }
 		void Cache(Stulu::GeneralAsset asset, Stulu::Ref<Stulu::Texture2D> texture);
+		// The cache keeps its assets loaded
+		inline void Remove(Stulu::UUID uuid) { m_cache.erase(uuid); }
 	private:
 		std::unordered_map<Stulu::UUID, std::pair<Stulu::GeneralAsset, Stulu::Ref<Stulu::Texture2D>>> m_cache;
 

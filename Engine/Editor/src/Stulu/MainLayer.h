@@ -34,6 +34,9 @@ namespace Editor {
 		void OpenScene(const std::string& path);
 		void OpenScene();
 
+		// Scenes are referenced by their path, 'from' may be a file or a directory
+		void OnAssetMoved(const std::filesystem::path& from, const std::filesystem::path& to);
+
 		void StartRuntime();
 		void StopRuntime();
 

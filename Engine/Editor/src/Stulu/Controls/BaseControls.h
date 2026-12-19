@@ -32,7 +32,7 @@ namespace Editor {
 			va_end(args);
 		}
 		inline void Text(const std::string& text) {
-			Text(text.c_str());
+			Text("%s", text.c_str());
 		}
 		inline void TextDisabled(const char* fmt, ...) {
 			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
@@ -45,7 +45,7 @@ namespace Editor {
 			ImGui::PopStyleColor();
 		}
 		inline void TextDisabled(const std::string& text) {
-			TextDisabled(text.c_str());
+			TextDisabled("%s", text.c_str());
 		}
 
 		inline bool LabeledBaseControl(const std::string& label, std::function<bool()> drawControl, float columnWidth = 0.0f) {

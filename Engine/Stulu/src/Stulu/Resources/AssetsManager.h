@@ -35,6 +35,7 @@ namespace Stulu {
 		virtual bool AddAsset(std::type_index type, const std::string& path, IDType uuid, bool persisten = false);
 		virtual bool AddAsset(SharedAssetData* asset, IDType uuid, bool persisten = false);
 
+		// An asset that is still referenced stays registered as a memory asset until the application closes
 		virtual void RemoveAsset(IDType uuid);
 
 		// Will trigger the change path event on SharedAssetData

@@ -430,6 +430,38 @@ namespace Editor {
 		ST_TRACE("New Scene loaded");
 	}
 
+	static std::string RelocatePath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
+		const std::string file = std::filesystem::path(path).generic_string();
+		const std::string source = from.generic_string();
+
+		if (file.size() < source.size() || (file.size() > source.size() && file[source.size()] != '/'))
+			return path;
+
+		const bool inside = std::equal(source.begin(), source.end(), file.begin(), [](unsigned char a, unsigned char b) {
+			return std::tolower(a) == std::tolower(b);
+		});
+		return inside ? to.generic_string() + file.substr(source.size()) : path;
+	}
+	void MainLayer::OnAssetMoved(const std::filesystem::path& from, const std::filesystem::path& to) {
+		m_currentScenePath = RelocatePath(m_currentScenePath, from, to);
+
+		auto& prefs = App::get().GetPrefs();
+		prefs.Section("Editor");
+		const std::string lastScene = prefs.Get("Scene", "");
+		const std::string movedLastScene = RelocatePath(lastScene, from, to);
+		if (movedLastScene != lastScene)
+			prefs.Set("Editor", "Scene", movedLastScene);
+
+		Project& project = App::get().GetProject();
+		std::string& startScene = project.GetSettings().StartScene;
+		const std::string assetFolder = std::filesystem::path(project.GetAssetPath()).generic_string() + "/";
+		const std::string movedStartScene = RelocatePath(assetFolder + startScene, from, to);
+		if (!startScene.empty() && movedStartScene != assetFolder + startScene) {
+			startScene = movedStartScene.substr(assetFolder.size());
+			project.SaveSettings();
+		}
+	}
+
 	void MainLayer::SetScene(Ref<Scene> scene) {
 		if (IsRuntime()) {
 			m_runtimeScene = scene;
