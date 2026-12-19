@@ -90,6 +90,13 @@ namespace Stulu {
 		CORE_INFO("Unloading Assembly");
 		for (auto [id, object] : m_objects) {
 			object->BackupFields();
+			// handles of the old domain have to be freed before it is unloaded
+			if (object->m_garbageHandle) {
+				object->m_garbageHandle.Free();
+				object->m_garbageHandle = 0;
+			}
+			object->m_object = nullptr;
+			object->m_fields.clear();
 			object->m_assembly = nullptr;
 		}
 	}

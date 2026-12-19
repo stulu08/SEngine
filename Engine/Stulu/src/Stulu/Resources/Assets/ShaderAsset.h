@@ -2,6 +2,7 @@
 #include "Stulu/Resources/AssetData.h"
 #include "Stulu/Resources/AssetsManager.h"
 #include "Stulu/Renderer/Renderer.h"
+#include "Stulu/Core/Utils.h"
 
 namespace Stulu {
 	class SharedShaderAssetData : public SharedAssetData {
@@ -32,6 +33,17 @@ namespace Stulu {
 				Renderer::getShaderSystem()->AddShader(GetPath());
 			}
 			return Loaded();
+		}
+		// The shader system owns the shaders and recompiles them in place
+		virtual bool Reload() override {
+			ShaderSystem* shaderSystem = Renderer::getShaderSystem();
+			for (const auto& [name, entry] : shaderSystem->GetShaders()) {
+				if (IsSameFile(entry->GetPath(), GetPath())) {
+					shaderSystem->ReloadShader(name);
+					break;
+				}
+			}
+			return true;
 		}
 
 		using NativeType = Shader;

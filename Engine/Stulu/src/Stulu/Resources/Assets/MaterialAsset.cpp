@@ -17,7 +17,14 @@ namespace Stulu {
 			return false;
 		}
 
-		YAML::Node yaml = YAML::LoadFile(GetPath());
+		YAML::Node yaml;
+		try {
+			yaml = YAML::LoadFile(GetPath());
+		}
+		catch (const YAML::Exception& error) {
+			CORE_ERROR("Could not read the material {0}: {1}", GetPath(), error.what());
+			return false;
+		}
 
 		Ref<ShaderEntry> shader;
 		if (yaml["Shader"]) {

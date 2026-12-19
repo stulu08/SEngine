@@ -83,6 +83,27 @@ namespace StuluBindings {
 			}
 		}
 	}
+	std::vector<Stulu::UUID> AssetHandle::DetachAll() {
+		std::scoped_lock lock(g_AssetsMutex);
+		std::vector<Stulu::UUID> assets;
+		for (auto& tracked : g_TrackedAssets) {
+			tracked.gcHandle.Free();
+			assets.push_back(tracked.assetID);
+		}
+		g_TrackedAssets.clear();
+		return assets;
+	}
+
+	void AssetHandle::ReleaseDetached(const std::vector<Stulu::UUID>& assets) {
+		auto& manager = Stulu::AssetsManager::GlobalInstance();
+		for (Stulu::UUID uuid : assets) {
+			if (uuid == Stulu::UUID::null || !manager.Contains(uuid))
+				continue;
+			Stulu::GeneralAsset asset = manager.GetAsset<Stulu::GeneralAsset>(uuid);
+			asset.DecRefCount();
+		}
+	}
+
 	bool AssetHandle::InternalReleaseHandle(AssetHandle::TrackedManagedAsset& target) {
 		Mono::Object targetObject = target.gcHandle.GetTarget();
 		if (!targetObject) {

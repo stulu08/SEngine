@@ -4,6 +4,7 @@
 #include "Modal.h"
 #include "Panel.h"
 #include "Previewing.h"
+#include "ScriptReloader.h"
 #include "Shortcut.h"
 
 #include "Panels/Scene.h"
@@ -77,6 +78,13 @@ namespace Editor {
 		std::unordered_map<size_t, Panel*> m_panels;
 
 		std::string m_currentScenePath;
+		// to tell changes from outside of the editor apart from its own saves
+		std::filesystem::file_time_type m_sceneWriteTime;
+
+		Scope<FileWatcher> m_assetWatcher;
+		ScriptReloader m_scriptReloader;
+		bool m_scriptsCompiled = false;
+		Mono::Method m_debugMethod = nullptr;
 
 		Preview m_preview;
 		ScenePanel* m_scenePanel;
@@ -93,6 +101,12 @@ namespace Editor {
 
 		void DrawMenuBar();
 		void DrawModal();
+
+		void ApplyFileChanges();
+		void CheckSceneFile();
+		void RecordSceneWriteTime();
+		void ReloadScripts();
+		void BuildGame();
 		
 		//bool onShortCut(KeyDownEvent& e);
 		//bool onApplicationQuit(WindowCloseEvent& e);
@@ -105,6 +119,7 @@ namespace Editor {
 			if (IsRuntime())
 				return;
 			m_currentScenePath.clear();
+			RecordSceneWriteTime();
 			OpenScene(createRef<Scene>());
 		}
 

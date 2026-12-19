@@ -20,6 +20,12 @@ namespace Stulu {
 		virtual bool Loaded() const override { return m_material != nullptr; }
 		virtual bool HasExtension(const std::string& extension) const override { return extension == ".smaterial"; };
 		virtual bool Load() override;
+		// Load keeps the current material when the file can not be read
+		virtual bool Reload() override {
+			if (IsMemoryLoaded() || UseCount() == 0)
+				return true;
+			return Load();
+		}
 		virtual bool Save() const override;
 
 		virtual void SetMaterial(Ref<TestMaterial> material) {

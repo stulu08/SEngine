@@ -88,18 +88,23 @@ namespace Stulu {
 		std::error_code error;
 		return std::filesystem::equivalent(a, b, error);
 	}
-	// Replaces the from part of a path inside from with to. Compares without case, like the Windows file system.
-	inline std::string RelocatePath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
-		const std::string file = std::filesystem::path(path).generic_string();
-		const std::string source = from.generic_string();
+	// True when path is directory itself or inside of it. Compares without case, like the Windows file system.
+	inline bool IsPathInside(const std::filesystem::path& path, const std::filesystem::path& directory) {
+		const std::string file = path.generic_string();
+		const std::string source = directory.generic_string();
 
 		if (file.size() < source.size() || (file.size() > source.size() && file[source.size()] != '/'))
-			return path;
+			return false;
 
-		const bool inside = std::equal(source.begin(), source.end(), file.begin(), [](unsigned char a, unsigned char b) {
+		return std::equal(source.begin(), source.end(), file.begin(), [](unsigned char a, unsigned char b) {
 			return std::tolower(a) == std::tolower(b);
 		});
-		return inside ? to.generic_string() + file.substr(source.size()) : path;
+	}
+	// Replaces the from part of a path inside from with to
+	inline std::string RelocatePath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
+		if (!IsPathInside(path, from))
+			return path;
+		return to.generic_string() + std::filesystem::path(path).generic_string().substr(from.generic_string().size());
 	}
 	static const std::string& EmptyString() {
 		static std::string str = "";

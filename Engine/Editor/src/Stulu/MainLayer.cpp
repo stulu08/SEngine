@@ -30,8 +30,6 @@ namespace Editor {
 		}
 	}
 
-	static Mono::Method debugMethod = nullptr;
-
 	void MainLayer::onAttach() {
 		AddPanel<LogPanel>();
 		m_logPanel = &GetPanel<LogPanel>();
@@ -48,10 +46,12 @@ namespace Editor {
 		m_scenePanel = &GetPanel<ScenePanel>();
 		m_gamePanel = &GetPanel<GamePanel>();
 
+		m_assetWatcher = FileWatcher::Create(App::get().GetProject().GetAssetPath());
+
 		ImGui::SetCurrentContext(Application::get().getImGuiLayer()->getContext());
 		Style::LoadAll();
 		
-		debugMethod = App::get().getAssemblyManager()->getScriptCoreAssembly()->CreateMethod("Editor", "Editor", "DebugTest");
+		m_debugMethod = App::get().getAssemblyManager()->getScriptCoreAssembly()->CreateMethod("Editor", "Editor", "DebugTest");
 	}
 	void MainLayer::onLoadFinish() {
 		App::get().GetPrefs().Section("Editor");
@@ -72,6 +72,13 @@ namespace Editor {
 		ST_PROFILING_SCOPE("Editor - Update");
 
 		App::get().GetGameBuilder().Update();
+		ApplyFileChanges();
+		// both build the same solution
+		if (m_scriptReloader.Update(App::get().GetProject(), !App::get().GetGameBuilder().IsBuilding()))
+			m_scriptsCompiled = true;
+		// objects of a running scene are not reloaded
+		if (m_scriptsCompiled && !IsRuntime())
+			ReloadScripts();
 		CallPanels<&Panel::Update>();
 
 		DrawObjectOutlines();
@@ -90,7 +97,7 @@ namespace Editor {
 		static bool ste = false;
 		if (ImGui::Begin("Debug")) {
 			ImGui::Checkbox("Style Editor", &ste);
-			App::get().getAssemblyManager()->getScriptCoreAssembly()->InvokeMethod(debugMethod, NULL, NULL);
+			App::get().getAssemblyManager()->getScriptCoreAssembly()->InvokeMethod(m_debugMethod, NULL, NULL);
 		}
 		
 		ImGui::End();
@@ -348,7 +355,7 @@ namespace Editor {
 					SaveScene(m_currentScenePath, true);
 				}
 				if (ImGui::MenuItem("Build Game", "Ctrl+B", false, !App::get().GetGameBuilder().IsBuilding())) {
-					App::get().GetGameBuilder().Start(App::get().GetProject());
+					BuildGame();
 				}
 				if (ImGui::MenuItem("Exit", "Alt+F4")) {
 					Application::get().exit(0);
@@ -421,6 +428,7 @@ namespace Editor {
 		m_currentScenePath = path;
 		SceneSerializer ss(m_editorScene.get());
 		ss.Serialze(path);
+		RecordSceneWriteTime();
 		App::get().GetPrefs().Set("Editor", "Scene", path);
 		ST_TRACE("Saved Scene");
 		ImGui::InsertNotification({ ImGuiToastType::Info, "Scene Saved", path.c_str() });
@@ -433,6 +441,7 @@ namespace Editor {
 		SceneSerializer ss(newScene.get());
 		if (ss.Deserialze(path)) {
 			m_currentScenePath = path;
+			RecordSceneWriteTime();
 			OpenScene(newScene);
 			App::get().GetPrefs().Set("Editor", "Scene", path);
 			ImGui::InsertNotification({ ImGuiToastType::Info, "Loaded Scene: %s", path.c_str()});
@@ -451,6 +460,91 @@ namespace Editor {
 			return;
 		SetScene(scene);
 		ST_TRACE("New Scene loaded");
+	}
+
+	void MainLayer::ApplyFileChanges() {
+		if (!m_assetWatcher)
+			return;
+		const auto events = m_assetWatcher->Poll();
+		if (events.empty())
+			return;
+
+		auto& assets = AssetsManager::GlobalInstance();
+		const SharedAssetData* scene = m_currentScenePath.empty() ? nullptr : assets.GetFromPath(m_currentScenePath);
+		const Stulu::UUID sceneId = scene ? scene->GetUUID() : Stulu::UUID::null;
+
+		for (const FileEvent& event : events) {
+			if (event.path.extension() == ".cs" || event.oldPath.extension() == ".cs")
+				m_scriptReloader.Request();
+		}
+
+		auto& browser = GetPanel<AssetBrowser>();
+		assets.ApplyFileEvents(events,
+			[&](Stulu::UUID uuid) { browser.ReleaseAsset(uuid); },
+			[&](Stulu::UUID uuid) { browser.GetPreview().Remove(uuid); });
+		browser.OnFilesChanged();
+
+		// a scene renamed outside of the editor keeps its meta file and with that its id
+		if (sceneId != Stulu::UUID::null && assets.Contains(sceneId)) {
+			const std::string scenePath = assets.GetRaw(sceneId)->GetPath();
+			if (scenePath != MemoryAssetPath && !IsSameFile(scenePath, m_currentScenePath))
+				OnAssetMoved(m_currentScenePath, scenePath);
+		}
+		CheckSceneFile();
+	}
+
+	void MainLayer::BuildGame() {
+		// both build the same solution
+		if (m_scriptReloader.IsCompiling()) {
+			ST_WARN("The scripts are being compiled, build the game when they are done");
+			return;
+		}
+		App::get().GetGameBuilder().Start(App::get().GetProject());
+	}
+
+	void MainLayer::ReloadScripts() {
+		m_scriptsCompiled = false;
+
+		// their objects would outlive the app domain that is unloaded
+		auto& inspector = GetPanel<InspectorPanel>();
+		auto& browser = GetPanel<AssetBrowser>();
+		inspector.ClearObjects();
+		browser.ClearCreators();
+
+		auto& manager = App::get().getAssemblyManager();
+		manager->Reload();
+
+		inspector.LoadObjects();
+		browser.LoadCreators();
+		m_debugMethod = manager->getScriptCoreAssembly()->CreateMethod("Editor", "Editor", "DebugTest");
+		ST_INFO("Scripts reloaded");
+		ImGui::InsertNotification({ ImGuiToastType::Success, "Scripts reloaded" });
+	}
+
+	void MainLayer::CheckSceneFile() {
+		if (m_currentScenePath.empty())
+			return;
+
+		std::error_code error;
+		const auto writeTime = std::filesystem::last_write_time(m_currentScenePath, error);
+		if (error) {
+			if (m_sceneWriteTime != std::filesystem::file_time_type()) {
+				m_sceneWriteTime = {};
+				ST_WARN("The open scene was deleted outside of the editor, save it to keep it: {0}", m_currentScenePath);
+				ImGui::InsertNotification({ ImGuiToastType::Warning, "The open scene was deleted outside of the editor, save it to keep it." });
+			}
+		}
+		else if (writeTime != m_sceneWriteTime) {
+			// not loaded automatically, that would discard unsaved changes
+			m_sceneWriteTime = writeTime;
+			ST_WARN("The open scene was changed outside of the editor, open it again to load the changes: {0}", m_currentScenePath);
+			ImGui::InsertNotification({ ImGuiToastType::Warning, "The open scene was changed outside of the editor. Open it again to load the changes." });
+		}
+	}
+
+	void MainLayer::RecordSceneWriteTime() {
+		std::error_code error;
+		m_sceneWriteTime = m_currentScenePath.empty() ? std::filesystem::file_time_type() : std::filesystem::last_write_time(m_currentScenePath, error);
 	}
 
 	void MainLayer::OnAssetMoved(const std::filesystem::path& from, const std::filesystem::path& to) {
@@ -502,7 +596,7 @@ namespace Editor {
 		// Save Scene As Ctrl+Shift+S
 		m_shortcuts.push_back(Shortcut("Save Scene as", [&]() { SaveScene(m_currentScenePath, true); return true; }, Keyboard::S, true, true));
 		// Build Game Ctrl+B
-		m_shortcuts.push_back(Shortcut("Build Game", [&]() { App::get().GetGameBuilder().Start(App::get().GetProject()); return true; }, Keyboard::B, false, true));
+		m_shortcuts.push_back(Shortcut("Build Game", [&]() { BuildGame(); return true; }, Keyboard::B, false, true));
 		// Switch Runtime Mode Ctrl+Alt+P
 		m_shortcuts.push_back(Shortcut("Switch Runtime Mode", ([&]() {
 			if (this->IsRuntime())

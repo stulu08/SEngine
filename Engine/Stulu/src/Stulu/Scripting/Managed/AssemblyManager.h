@@ -11,6 +11,8 @@ namespace Stulu {
 			const std::string& monoAssemblyDir = ".", const std::string& monoConfigDir = ".");
 		~AssemblyManager();
 
+		// Loads both assemblies again in a new app domain, Mono can not unload a single assembly.
+		// Every Mono handle taken before is invalid afterwards, objects of ScriptAssembly keep their field values.
 		void Reload();
 
 		template<class T>
@@ -75,6 +77,7 @@ namespace Stulu {
 			Mono::Method onDrawGizmos = nullptr;
 			Mono::Method onDestroy = nullptr;
 			Mono::Method onSceneExit = nullptr;
+			Mono::Method initilize = nullptr;
 		} m_events;
 		std::vector<Mono::Class> m_components;
 

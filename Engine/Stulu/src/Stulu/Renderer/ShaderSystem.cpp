@@ -139,24 +139,23 @@ namespace Stulu {
 
 		std::string source = ProcessShader(entry->m_path);
 		std::string newName = GetShaderName(source);
+		if (newName.empty())
+			return; // no #SShader, or a file that is still being edited
 
 		if (newName != name) {
 			CORE_WARN("Shader name changed, removing \"{0}\", adding \"{1}\"", name, newName);
 			RemoveShader(name);
-			AddShader(newName);
+			AddShader(entry->m_path);
 			return;
 		}
-
-		if (newName.empty())
-			return; // no #SShader 
 
 		auto sources = ProcessRegions(source);
 		auto props = ProcessProperties(source);
 
 		ShaderCompileResult compileResult;
+		// a reload keeps the working shader, the file is edited while the editor runs
 		if (!m_compiler->CompileToCache(sources, BuildCacheFile(name), compileResult)) {
 			CORE_ERROR("Compilation for shader '{0}' failed!", name);
-			CORE_ASSERT(false, "");
 			return;
 		}
 
@@ -187,7 +186,6 @@ namespace Stulu {
 			if (first >= end || last >= end) {
 				const size_t maxNum = glm::min((size_t)15, end - begin);
 				CORE_ERROR("Error while parsing shader name at: {0}", source.substr(begin, maxNum));
-				CORE_ASSERT(false, "Error parsing shader name!");
 				return "";
 			}
 
@@ -235,7 +233,6 @@ namespace Stulu {
 			if (typeStrEnd >= maxEnd || firstBracket >= maxEnd || lastBracket >= maxEnd) {
 				const size_t maxNum = glm::min((size_t)15, maxEnd - pos);
 				CORE_ERROR("Error while parsing shader at: {0}", source.substr(pos, maxNum));
-				CORE_ASSERT(false, "Syntax error");
 				continue;
 			}
 

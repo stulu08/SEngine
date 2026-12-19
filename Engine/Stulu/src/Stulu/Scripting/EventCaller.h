@@ -62,7 +62,6 @@ namespace Stulu {
 		Scene* m_scene;
 		std::unordered_map<size_t, SceneLayer*> m_layer;
 		Ref<AssemblyManager> m_manager;
-		Mono::Method m_initManagedMethod;
 
 		using LayerCreateFn = std::function<std::pair<size_t, SceneLayer*>(Scene*)>;
 		using LayerCopyFn = std::function<std::pair<size_t, SceneLayer*>(Scene*, const SceneLayer*)>;

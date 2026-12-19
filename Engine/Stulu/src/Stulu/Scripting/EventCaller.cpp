@@ -11,7 +11,7 @@ namespace Stulu {
 
 
 	EventCaller::EventCaller(Scene* scene)
-		: m_scene(scene), m_initManagedMethod(nullptr) {
+		: m_scene(scene) {
 
 		for (auto& [id, funcEntry] : s_registeredSceneLayers) {
 			auto [layerHash, layerPtr] = funcEntry.first(scene);
@@ -19,11 +19,10 @@ namespace Stulu {
 				m_layer.insert({ layerHash, layerPtr });
 		}
 		m_manager = Application::get().getAssemblyManager();
-		m_initManagedMethod = m_manager->getGoAttachedClass().GetMethodFromName("Initilize", 1);
 	}
 
 	EventCaller::EventCaller(Scene* scene, Scene* copyTarget)
-		: m_scene(scene), m_initManagedMethod(nullptr) {
+		: m_scene(scene) {
 		
 		Ref<EventCaller> targetCaller = copyTarget->getCaller();
 
@@ -43,7 +42,6 @@ namespace Stulu {
 		}
 
 		m_manager = Application::get().getAssemblyManager();
-		m_initManagedMethod = m_manager->getGoAttachedClass().GetMethodFromName("Initilize", 1);
 	}
 
 	EventCaller::~EventCaller() {
@@ -79,10 +77,10 @@ namespace Stulu {
 		}
 	}
 	bool EventCaller::InitManagedGameObject(const GameObject& gameObject, Ref<MonoObjectInstance>& script) {
-		if (m_initManagedMethod) {
+		if (Mono::Method initilize = m_manager->getEvents().initilize) {
 			uint64_t id = (uint64_t)gameObject.GetID();
 			void* args[1] = { &id };
-			script->CallMethod(m_initManagedMethod, args, false);
+			script->CallMethod(initilize, args, false);
 			script->SetInitilized();
 			return true;
 		}
@@ -93,7 +91,8 @@ namespace Stulu {
 		if (object) {
 			ScriptingComponent& comp = object.getComponent<ScriptingComponent>();
 			for (auto& script : comp.runtimeScripts) {
-				if (!script)
+				// a script whose class is gone after a reload has no object
+				if (!script || !script->getObject())
 					continue;
 
 				if (!script->IsInitilized()) {

@@ -97,7 +97,12 @@ namespace Stulu {
 			textureData = stbi_load(path.c_str(), &width, &height, &channels, 0);
 		}
 
-		CORE_ASSERT(textureData, "Texture failed to load: {0}", path);
+		// a broken file or one that is still being written, the texture stays empty
+		if (!textureData) {
+			CORE_ERROR("Texture failed to load: {0}", path);
+			width = height = 1;
+			channels = 4;
+		}
 		m_width = width;
 		m_height = height;
 

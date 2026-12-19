@@ -34,6 +34,9 @@ namespace Editor {
 		virtual void PostWindow() override;
 		
 		bool HasInspector(const std::string& typeName) const;
+		// Managed inspectors hold objects of the loaded app domain
+		void LoadObjects();
+		inline void ClearObjects() { m_inspectors.clear(); }
 	private:
 		std::vector<Stulu::Ref<InspectorRenderer>> m_inspectors;
 		entt::entity m_nameEditing = entt::null;
@@ -42,7 +45,6 @@ namespace Editor {
 
 		float m_windowIndent = 0.0f;
 
-		void LoadObjects();
 		void LoadScriptObjects(Stulu::Ref<Stulu::ScriptAssembly> assembly);
 
 		friend class ManagedInspectorRenderer;
