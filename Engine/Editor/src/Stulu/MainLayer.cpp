@@ -85,6 +85,7 @@ namespace Editor {
 		CallPanels<&Panel::InvokeImGui>();
 
 		DrawMenuBar();
+		DrawModal();
 
 		static bool ste = false;
 		if (ImGui::Begin("Debug")) {
@@ -314,6 +315,23 @@ namespace Editor {
 		RenderCommand::setWireFrame(false);
 	}
 
+	void MainLayer::DrawModal() {
+		if (m_nextModal) {
+			m_modal = std::move(m_nextModal);
+			ImGui::OpenPopup(m_modal->GetTitle().c_str());
+		}
+		if (!m_modal)
+			return;
+
+		if (!ImGui::BeginPopupModal(m_modal->GetTitle().c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			m_modal.reset();
+			return;
+		}
+		if (!m_modal->DrawContent())
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
+
 	void MainLayer::DrawMenuBar() {
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
@@ -396,7 +414,7 @@ namespace Editor {
 
 		// The open scene's folder may have been deleted in the asset browser.
 		if (!std::filesystem::is_directory(std::filesystem::path(path).parent_path())) {
-			ImGui::InsertNotification({ ImGuiToastType::Error, "Error Saving Scene", path.c_str() });
+			ST_ERROR("Could not save the scene, the folder does not exist: {0}", path);
 			return;
 		}
 
@@ -420,7 +438,7 @@ namespace Editor {
 			ImGui::InsertNotification({ ImGuiToastType::Info, "Loaded Scene: %s", path.c_str()});
 		}
 		else {
-			ImGui::InsertNotification({ ImGuiToastType::Error, "Error loading Scene" });
+			ST_ERROR("Could not load the scene: {0}", path);
 		}
 	}
 	void MainLayer::OpenScene() {
@@ -435,18 +453,6 @@ namespace Editor {
 		ST_TRACE("New Scene loaded");
 	}
 
-	static std::string RelocatePath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
-		const std::string file = std::filesystem::path(path).generic_string();
-		const std::string source = from.generic_string();
-
-		if (file.size() < source.size() || (file.size() > source.size() && file[source.size()] != '/'))
-			return path;
-
-		const bool inside = std::equal(source.begin(), source.end(), file.begin(), [](unsigned char a, unsigned char b) {
-			return std::tolower(a) == std::tolower(b);
-		});
-		return inside ? to.generic_string() + file.substr(source.size()) : path;
-	}
 	void MainLayer::OnAssetMoved(const std::filesystem::path& from, const std::filesystem::path& to) {
 		m_currentScenePath = RelocatePath(m_currentScenePath, from, to);
 

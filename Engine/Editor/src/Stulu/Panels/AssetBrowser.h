@@ -1,17 +1,11 @@
 #pragma once
 #include <Stulu/Resources/AssetsManager.h>
 
+#include "Stulu/AssetCreator.h"
 #include "Stulu/Panel.h"
 #include "Stulu/Previewing.h"
 
 namespace Editor {
-
-	struct CreateFileOption {
-		std::string Name;
-		std::string Extension;
-		std::function<bool(const std::filesystem::path&)> Create;
-	};
-
 	enum class FileInteractAction {
 		None = 0,
 		LeftClick = 1,
@@ -67,14 +61,9 @@ namespace Editor {
 		
 		Preview m_preview;
 		
-		const std::vector<CreateFileOption> m_createFileOptions;
-		const CreateFileOption* m_currentCreateOption = nullptr;
-		// text of the create and rename popups, without the extension
-		std::string m_assetNameInput;
+		std::vector<Stulu::Ref<AssetCreator>> m_creators;
 		std::string m_search;
 		std::filesystem::path m_selectedPopupFile;
-		// opened by DrawPopUps, because the id of a popup depends on the window that opens it
-		const char* m_requestedPopup = nullptr;
 		// deleted in Update, the current frame still draws the textures
 		std::filesystem::path m_pendingDelete;
 
@@ -85,13 +74,9 @@ namespace Editor {
 		void DrawBrowser();
 		void DrawDirectoryBrowser(const std::filesystem::path& path);
 		void DrawFileContextMenu();
-		void DrawPopUps();
-		void DrawCreateModal();
-		void DrawRenameModal();
-		void DrawDeleteModal();
-		// draws the name input and the buttons, returns true when a valid name was confirmed
-		bool DrawNameInput(const char* confirmLabel, const std::filesystem::path& folder, const std::string& extension,
-			const std::filesystem::path& currentPath = {});
+		void OpenCreateModal(const Stulu::Ref<AssetCreator>& creator);
+		void OpenRenameModal(const std::filesystem::path& path);
+		void OpenDeleteModal(const std::filesystem::path& path);
 		// returns true when double pressed
 		FileInteractAction DrawFileFrame(const std::filesystem::path& path, bool selected = false);
 

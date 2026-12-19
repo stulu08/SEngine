@@ -7,15 +7,12 @@
 #include <Stulu/Resources.h>
 #include <Stulu/Resources/Resources.h>
 #include <Stulu/Resources/AssetsManager.h>
+#include <Stulu/Core/Utils.h>
 #include <magic_enum/magic_enum.hpp>
 
 using namespace Stulu;
 
 namespace Editor {
-	static constexpr const char* CreatePopup = "Create Asset";
-	static constexpr const char* RenamePopup = "Rename Asset";
-	static constexpr const char* DeletePopup = "Delete Asset";
-
 	static bool CreateDirectoryAsset(const std::filesystem::path& path) {
 		std::error_code error;
 		return std::filesystem::create_directory(path, error);
@@ -30,25 +27,6 @@ namespace Editor {
 		SceneSerializer(&scene).Serialze(path.string());
 		return std::filesystem::exists(path);
 	}
-	static bool CreateScriptAsset(const std::filesystem::path& path) {
-		std::string className = path.stem().u8string();
-		std::replace_if(className.begin(), className.end(), [](unsigned char c) { return c >= 128 || !std::isalnum(c); }, '_');
-		if (std::isdigit((unsigned char)className[0]))
-			className.insert(0, 1, '_');
-
-		std::ofstream stream(path);
-		stream << "using Stulu;\n\n"
-			<< "public class " << className << " : Component {\n"
-			<< "\tpublic override void onStart() {\n\t}\n\n"
-			<< "\tpublic override void onUpdate() {\n\t}\n"
-			<< "}\n";
-		stream.close();
-		if (!stream)
-			return false;
-
-		ImGui::InsertNotification({ ImGuiToastType::Info, "Scripts are compiled when the editor starts" });
-		return true;
-	}
 
 	// Returns the reason why the name can not be used, or nullptr
 	static const char* FindNameProblem(const std::string& name) {
@@ -59,7 +37,7 @@ namespace Editor {
 		if (name.back() == '.' || name.back() == ' ')
 			return "A name can not end with a dot or a space";
 		// the browser hides these files
-		if (std::filesystem::u8path(name).extension() == ".meta")
+		if (AssetsManager::IsMetaFile(std::filesystem::u8path(name)))
 			return "A name can not end with .meta";
 		try {
 			// paths are passed on as narrow strings, which throws for characters outside of the system code page
@@ -71,51 +49,31 @@ namespace Editor {
 		return nullptr;
 	}
 
-	static bool IsSameFile(const std::filesystem::path& a, const std::filesystem::path& b) {
-		std::error_code error;
-		return std::filesystem::equivalent(a, b, error);
-	}
-
-	static std::filesystem::path GetMetaPath(const std::filesystem::path& path) {
-		std::filesystem::path meta = path;
-		meta += ".meta";
-		return meta;
-	}
-
-	// All registered assets of a file or a directory
-	static std::vector<std::pair<Stulu::UUID, std::filesystem::path>> CollectAssets(const std::filesystem::path& path) {
-		std::vector<std::pair<Stulu::UUID, std::filesystem::path>> assets;
-		const auto collect = [&](const std::filesystem::path& file) {
-			if (file.extension() == ".meta")
-				return;
-			if (const SharedAssetData* asset = AssetsManager::GlobalInstance().GetFromPath(file.string()))
-				assets.push_back({ asset->GetUUID(), file });
+	// currentPath is the file that gets renamed, it may keep its name with a different case
+	static NameInputModal::Validator FileNameValidator(const std::filesystem::path& folder, const std::string& extension,
+		const std::filesystem::path& currentPath = {}) {
+		return [folder, extension, currentPath](const std::string& name) -> const char* {
+			if (const char* problem = FindNameProblem(name))
+				return problem;
+			const auto target = folder / std::filesystem::u8path(name + extension);
+			if (std::filesystem::exists(target) && (currentPath.empty() || !IsSameFile(target, currentPath)))
+				return "This name is already used";
+			return nullptr;
 		};
-
-		if (std::filesystem::is_directory(path)) {
-			for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
-				if (!entry.is_directory())
-					collect(entry.path());
-			}
-		}
-		else {
-			collect(path);
-		}
-		return assets;
-	}
-
-	static void ReportError(const std::string& message) {
-		ST_ERROR("{0}", message);
-		ImGui::InsertNotification({ ImGuiToastType::Error, "%s", message.c_str() });
 	}
 
 	AssetBrowser::AssetBrowser(const std::filesystem::path& path)
-		: m_path(path), m_root(path), Panel("Assets"), m_createFileOptions({
-			{ "Folder", "", CreateDirectoryAsset },
-			{ "Material", ".smaterial", CreateMaterialAsset },
-			{ "Scene", ".scene", CreateSceneAsset },
-			{ "C# Script", ".cs", CreateScriptAsset },
-		}) {}
+		: m_path(path), m_root(path), Panel("Assets") {
+		m_creators.push_back(createRef<NativeAssetCreator>("Folder", "", CreateDirectoryAsset));
+		m_creators.push_back(createRef<NativeAssetCreator>("Material", ".smaterial", CreateMaterialAsset));
+		m_creators.push_back(createRef<NativeAssetCreator>("Scene", ".scene", CreateSceneAsset));
+
+		auto& assemblies = App::get().getAssemblyManager();
+		for (const auto& assembly : { assemblies->getScriptCoreAssembly(), assemblies->getAppAssembly() }) {
+			const auto creators = ManagedAssetCreator::LoadFromAssembly(assembly);
+			m_creators.insert(m_creators.end(), creators.begin(), creators.end());
+		}
+	}
 
 	void AssetBrowser::DrawImGui() {
 		ST_PROFILING_SCOPE("ImGui - Asset Browser");
@@ -138,8 +96,6 @@ namespace Editor {
 			DrawBrowser();
 		}
 		ImGui::EndChild();
-
-		DrawPopUps();
 	}
 	void AssetBrowser::PreWindow() {
 		m_indent = ImGui::GetStyle().WindowPadding;
@@ -240,7 +196,7 @@ namespace Editor {
 		bool openFileMenu = false;
 		for (auto& directory : std::filesystem::directory_iterator(m_path)) {
 			const auto& path = directory.path();
-			if (path.extension() == ".meta")
+			if (AssetsManager::IsMetaFile(path))
 				continue;
 			// when files get deleted inside this loop, they are still persisten inside the iterator
 			if (!std::filesystem::exists(path))
@@ -326,25 +282,18 @@ namespace Editor {
 
 	void AssetBrowser::DrawFileContextMenu() {
 		if (ImGui::BeginPopup("SELECTED_ASSET_CONTEXT_MENU")) {
-			if (ImGui::MenuItem("Rename")) {
-				const bool isDirectory = std::filesystem::is_directory(m_selectedPopupFile);
-				m_assetNameInput = (isDirectory ? m_selectedPopupFile.filename() : m_selectedPopupFile.stem()).u8string();
-				m_requestedPopup = RenamePopup;
-			}
-			if (ImGui::MenuItem("Delete")) {
-				m_requestedPopup = DeletePopup;
-			}
+			if (ImGui::MenuItem("Rename"))
+				OpenRenameModal(m_selectedPopupFile);
+			if (ImGui::MenuItem("Delete"))
+				OpenDeleteModal(m_selectedPopupFile);
 			ImGui::EndPopup();
 		}
 
 		if (ImGui::BeginPopupContextWindow("NO_ASSET_CONTEXT_MENU", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
 			if (ImGui::BeginMenu("Create")) {
-				for (const CreateFileOption& option : m_createFileOptions) {
-					if (ImGui::MenuItem(option.Name.c_str())) {
-						m_currentCreateOption = &option;
-						m_assetNameInput = "New " + option.Name;
-						m_requestedPopup = CreatePopup;
-					}
+				for (const auto& creator : m_creators) {
+					if (ImGui::MenuItem(creator->GetName().c_str()))
+						OpenCreateModal(creator);
 				}
 				ImGui::EndMenu();
 			}
@@ -352,101 +301,43 @@ namespace Editor {
 		}
 	}
 
-	void AssetBrowser::DrawPopUps() {
-		if (m_requestedPopup) {
-			ImGui::OpenPopup(m_requestedPopup);
-			m_requestedPopup = nullptr;
-		}
+	void AssetBrowser::OpenCreateModal(const Ref<AssetCreator>& creator) {
+		const std::filesystem::path folder = m_path;
+		const std::string extension = creator->GetExtension();
 
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, m_indent);
-		DrawCreateModal();
-		DrawRenameModal();
-		DrawDeleteModal();
-		ImGui::PopStyleVar();
+		App::get().GetLayer().OpenModal(createScope<NameInputModal>("Create Asset", "Create " + creator->GetName(), "New " + creator->GetName(),
+			extension, "Create", FileNameValidator(folder, extension), [this, creator, folder, extension](const std::string& name) {
+				const auto path = folder / std::filesystem::u8path(name + extension);
+				if (!creator->Create(path)) {
+					ST_ERROR("Could not create {0}", path.string());
+				}
+				else if (!std::filesystem::is_directory(path)) {
+					AssetsManager::GlobalInstance().LoadFile(path.string());
+					SetSelcted(path);
+				}
+			}));
 	}
 
-	bool AssetBrowser::DrawNameInput(const char* confirmLabel, const std::filesystem::path& folder, const std::string& extension,
-		const std::filesystem::path& currentPath) {
-		if (ImGui::IsWindowAppearing())
-			ImGui::SetKeyboardFocusHere();
-		bool confirmed = ImGui::InputText("##NAME_INPUT", &m_assetNameInput, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-		if (!extension.empty()) {
-			ImGui::SameLine();
-			ImGui::TextDisabled("%s", extension.c_str());
-		}
+	void AssetBrowser::OpenRenameModal(const std::filesystem::path& path) {
+		const bool isDirectory = std::filesystem::is_directory(path);
+		const std::string extension = isDirectory ? "" : path.extension().u8string();
+		const std::filesystem::path folder = path.parent_path();
+		const std::string name = (isDirectory ? path.filename() : path.stem()).u8string();
 
-		const char* problem = FindNameProblem(m_assetNameInput);
-		if (!problem) {
-			const auto target = folder / std::filesystem::u8path(m_assetNameInput + extension);
-			// changing the case of a name finds the file itself
-			if (std::filesystem::exists(target) && (currentPath.empty() || !IsSameFile(target, currentPath)))
-				problem = "This name is already used";
-		}
-		ImGui::TextDisabled("%s", problem ? problem : "");
-
-		if (ImGui::Button("Cancel"))
-			ImGui::CloseCurrentPopup();
-		ImGui::SameLine();
-		ImGui::BeginDisabled(problem != nullptr);
-		confirmed |= ImGui::Button(confirmLabel);
-		ImGui::EndDisabled();
-
-		return confirmed && !problem;
+		App::get().GetLayer().OpenModal(createScope<NameInputModal>("Rename Asset", "Rename " + path.filename().u8string(), name,
+			extension, "Rename", FileNameValidator(folder, extension, path), [this, path, folder, extension](const std::string& newName) {
+				MovePath(path, folder / std::filesystem::u8path(newName + extension));
+			}));
 	}
 
-	void AssetBrowser::DrawCreateModal() {
-		if (!ImGui::BeginPopupModal(CreatePopup, 0, ImGuiWindowFlags_AlwaysAutoResize))
-			return;
+	void AssetBrowser::OpenDeleteModal(const std::filesystem::path& path) {
+		const std::string name = path.filename().u8string();
+		const std::string question = std::filesystem::is_directory(path) ? "Delete " + name + " and everything inside?" : "Delete " + name + "?";
 
-		ImGui::Text("Create %s", m_currentCreateOption->Name.c_str());
-		if (DrawNameInput("Create", m_path, m_currentCreateOption->Extension)) {
-			const auto path = m_path / std::filesystem::u8path(m_assetNameInput + m_currentCreateOption->Extension);
-			if (!m_currentCreateOption->Create(path)) {
-				ReportError("Could not create " + path.string());
-			}
-			else if (!std::filesystem::is_directory(path)) {
-				AssetsManager::GlobalInstance().LoadFile(path.string());
-				SetSelcted(path);
-			}
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
+		App::get().GetLayer().OpenModal(createScope<ConfirmModal>("Delete Asset", question + "\nYou will not be able to restore it!", "Delete",
+			[this, path]() { m_pendingDelete = path; }, "Objects that use it keep the loaded data until the editor is closed."));
 	}
 
-	void AssetBrowser::DrawRenameModal() {
-		if (!ImGui::BeginPopupModal(RenamePopup, 0, ImGuiWindowFlags_AlwaysAutoResize))
-			return;
-
-		const bool isDirectory = std::filesystem::is_directory(m_selectedPopupFile);
-		const std::string extension = isDirectory ? "" : m_selectedPopupFile.extension().u8string();
-		const auto folder = m_selectedPopupFile.parent_path();
-
-		ImGui::Text("Rename %s", m_selectedPopupFile.filename().u8string().c_str());
-		if (DrawNameInput("Rename", folder, extension, m_selectedPopupFile)) {
-			MovePath(m_selectedPopupFile, folder / std::filesystem::u8path(m_assetNameInput + extension));
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
-	}
-
-	void AssetBrowser::DrawDeleteModal() {
-		if (!ImGui::BeginPopupModal(DeletePopup, 0, ImGuiWindowFlags_AlwaysAutoResize))
-			return;
-
-		const bool isDirectory = std::filesystem::is_directory(m_selectedPopupFile);
-		ImGui::Text(isDirectory ? "Delete %s and everything inside?" : "Delete %s?", m_selectedPopupFile.filename().u8string().c_str());
-		ImGui::Text("You will not be able to restore it!");
-		ImGui::TextDisabled("Objects that use it keep the loaded data until the editor is closed.");
-
-		if (ImGui::Button("Cancel"))
-			ImGui::CloseCurrentPopup();
-		ImGui::SameLine();
-		if (ImGui::Button("Delete")) {
-			m_pendingDelete = m_selectedPopupFile;
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
-	}
 	static std::string AssetClassToDisplayString(const std::string& typeString) {
 		return typeString.substr(0, typeString.find("Asset"));
 	}
@@ -567,26 +458,12 @@ namespace Editor {
 	}
 
 	void AssetBrowser::DeletePath(const std::filesystem::path& path) {
-		const auto assets = CollectAssets(path);
-
-		std::error_code error;
-		std::filesystem::remove_all(path, error);
-		if (error)
-			ReportError("Could not delete " + path.string() + ": " + error.message());
-		else
-			std::filesystem::remove(GetMetaPath(path), error);
-
 		auto& assetEditor = App::get().GetLayer().GetPanel<AssetEditor>();
-		for (const auto& [uuid, file] : assets) {
-			// a directory can be deleted partially
-			if (std::filesystem::exists(file))
-				continue;
-
+		AssetsManager::GlobalInstance().DeletePath(path, [&](Stulu::UUID uuid) {
 			if (assetEditor.GetAsset() == uuid)
 				assetEditor.SetAsset(Stulu::UUID::null);
 			m_preview.Remove(uuid);
-			AssetsManager::GlobalInstance().RemoveAsset(uuid);
-		}
+		});
 		if (!std::filesystem::exists(m_selected))
 			ClearSelected();
 	}
@@ -613,48 +490,12 @@ namespace Editor {
 	}
 
 	bool AssetBrowser::MovePath(const std::filesystem::path& from, const std::filesystem::path& to) {
-		if (!std::filesystem::exists(from)) {
-			ReportError("Cannot find: " + from.string());
-			return false;
-		}
-		const bool sameFile = IsSameFile(from, to);
-		if (std::filesystem::exists(to) && !sameFile) {
-			ReportError("Cannot override: " + to.string());
-			return false;
-		}
-
-		const bool isDirectory = std::filesystem::is_directory(from);
-		const auto oldMeta = GetMetaPath(from), newMeta = GetMetaPath(to);
-		if (!isDirectory && std::filesystem::exists(newMeta) && !sameFile) {
-			ReportError("Cannot override: " + newMeta.string());
-			return false;
-		}
-
-		const auto assets = CollectAssets(from);
 		const bool wasSelected = !m_selected.empty() && IsSameFile(m_selected, from);
-
-		std::error_code error;
-		std::filesystem::rename(from, to, error);
-		if (!error && !isDirectory) {
-			std::filesystem::rename(oldMeta, newMeta, error);
-			if (error) {
-				// without its meta file the asset would lose its id
-				std::error_code rollbackError;
-				std::filesystem::rename(to, from, rollbackError);
-			}
-		}
-		if (error) {
-			ReportError("Could not move " + from.string() + ": " + error.message());
+		if (!AssetsManager::GlobalInstance().MovePath(from, to))
 			return false;
-		}
 
-		for (const auto& [uuid, file] : assets) {
-			const auto target = isDirectory ? to / file.lexically_relative(from) : to;
-			AssetsManager::GlobalInstance().UpdatePath(uuid, target.generic_string());
-		}
 		if (wasSelected)
 			m_selected = to;
-
 		App::get().GetLayer().OnAssetMoved(from, to);
 		return true;
 	}

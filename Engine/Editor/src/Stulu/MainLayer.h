@@ -1,6 +1,7 @@
 #pragma once
 #include <Stulu.h>
 
+#include "Modal.h"
 #include "Panel.h"
 #include "Previewing.h"
 #include "Shortcut.h"
@@ -36,6 +37,9 @@ namespace Editor {
 
 		// Scenes are referenced by their path, 'from' may be a file or a directory
 		void OnAssetMoved(const std::filesystem::path& from, const std::filesystem::path& to);
+
+		// Replaces an open modal, it is shown from the next frame on
+		inline void OpenModal(Scope<Modal> modal) { m_nextModal = std::move(modal); }
 
 		void StartRuntime();
 		void StopRuntime();
@@ -88,6 +92,7 @@ namespace Editor {
 		void DrawGizmoSelected(GameObject gameObject);
 
 		void DrawMenuBar();
+		void DrawModal();
 		
 		//bool onShortCut(KeyDownEvent& e);
 		//bool onApplicationQuit(WindowCloseEvent& e);
@@ -106,6 +111,7 @@ namespace Editor {
 		void SetScene(Ref<Scene> scene);
 
 		Ref<Scene> m_editorScene = nullptr, m_runtimeScene = nullptr;
+		Scope<Modal> m_modal, m_nextModal;
 
 		bool m_runtime = false;
 	};

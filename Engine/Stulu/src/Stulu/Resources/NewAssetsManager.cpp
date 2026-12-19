@@ -36,7 +36,7 @@ namespace Stulu {
 		for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
 			if (entry.is_directory())
 				continue;
-			if (entry.path().extension().string() == ".meta")
+			if (IsMetaFile(entry.path()))
 				continue;
 
 			const std::string& file = entry.path().string();
@@ -56,7 +56,7 @@ namespace Stulu {
 			CORE_ERROR("File not found: {0}", path);
 			return IDType::null;
 		}
-		if (extension == ".meta") {
+		if (IsMetaFile(path)) {
 			return IDType::null;
 		}
 
@@ -201,8 +201,94 @@ namespace Stulu {
 		return it->second->ChangePath(newPath);
 	}
 
+	std::vector<std::pair<AssetsManager::IDType, std::filesystem::path>> AssetsManager::GetAssetsAt(const std::filesystem::path& path) const {
+		std::vector<std::pair<IDType, std::filesystem::path>> assets;
+		const auto collect = [&](const std::filesystem::path& file) {
+			if (IsMetaFile(file))
+				return;
+			if (const SharedAssetData* asset = GetFromPath(file.string()))
+				assets.push_back({ asset->GetUUID(), file });
+		};
+
+		if (std::filesystem::is_directory(path)) {
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
+				if (!entry.is_directory())
+					collect(entry.path());
+			}
+		}
+		else {
+			collect(path);
+		}
+		return assets;
+	}
+
+	bool AssetsManager::MovePath(const std::filesystem::path& from, const std::filesystem::path& to) {
+		if (!std::filesystem::exists(from)) {
+			CORE_ERROR("Cannot find: {0}", from.string());
+			return false;
+		}
+		// changing only the case of a name finds the file itself
+		const bool sameFile = IsSameFile(from, to);
+		if (std::filesystem::exists(to) && !sameFile) {
+			CORE_ERROR("Cannot override: {0}", to.string());
+			return false;
+		}
+
+		const bool isDirectory = std::filesystem::is_directory(from);
+		const std::filesystem::path oldMeta = GetMetaPath(from.string()), newMeta = GetMetaPath(to.string());
+		if (!isDirectory && std::filesystem::exists(newMeta) && !sameFile) {
+			CORE_ERROR("Cannot override: {0}", newMeta.string());
+			return false;
+		}
+
+		const auto assets = GetAssetsAt(from);
+
+		std::error_code error;
+		std::filesystem::rename(from, to, error);
+		if (!error && !isDirectory) {
+			std::filesystem::rename(oldMeta, newMeta, error);
+			if (error) {
+				// without its meta file the asset would lose its id
+				std::error_code rollbackError;
+				std::filesystem::rename(to, from, rollbackError);
+			}
+		}
+		if (error) {
+			CORE_ERROR("Could not move {0}: {1}", from.string(), error.message());
+			return false;
+		}
+
+		for (const auto& [uuid, file] : assets) {
+			const auto target = isDirectory ? to / file.lexically_relative(from) : to;
+			UpdatePath(uuid, target.generic_string());
+		}
+		return true;
+	}
+
+	void AssetsManager::DeletePath(const std::filesystem::path& path, const std::function<void(IDType)>& beforeRemove) {
+		const auto assets = GetAssetsAt(path);
+
+		std::error_code error;
+		std::filesystem::remove_all(path, error);
+		if (error) {
+			CORE_ERROR("Could not delete {0}: {1}", path.string(), error.message());
+		}
+		else {
+			std::filesystem::remove(GetMetaPath(path.string()), error);
+		}
+
+		for (const auto& [uuid, file] : assets) {
+			// a directory can be deleted partially
+			if (std::filesystem::exists(file))
+				continue;
+			if (beforeRemove)
+				beforeRemove(uuid);
+			RemoveAsset(uuid);
+		}
+	}
+
 	bool AssetsManager::ReadFileMeta(MetaInfo* outInfo, const std::string& path) const {
-		const std::string metaPath = path + ".meta";
+		const std::string metaPath = GetMetaPath(path);
 
 		if (!FileExists(metaPath) || !outInfo) return false;
 
@@ -239,7 +325,7 @@ namespace Stulu {
 	}
 
 	bool AssetsManager::WriteFileMeta(MetaInfo& info, const std::string& path) const {
-		const std::string metaPath = path + ".meta";
+		const std::string metaPath = GetMetaPath(path);
 		const auto it = m_typeRegistry.find(info.type);
 
 		if (it != m_typeRegistry.end()) {
