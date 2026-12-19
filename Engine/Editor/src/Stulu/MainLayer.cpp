@@ -323,7 +323,7 @@ namespace Editor {
 				if (ImGui::MenuItem("Open Scene", "Ctrl+O")) {
 					OpenScene();
 				}
-				if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, !m_currentScenePath.empty())) {
+				if (ImGui::MenuItem("Save Scene", "Ctrl+S")) {
 					SaveScene(m_currentScenePath, false);
 				}
 				if (ImGui::MenuItem("Save Scene As", "Ctrl+Shift+S")) {
@@ -382,34 +382,39 @@ namespace Editor {
 		ImGui::SetWindowFocus(m_scenePanel->GetID().c_str());
 	}
 	void MainLayer::SaveScene(const std::string& path, bool browse) {
-		if (browse) {
+		if (browse || path.empty()) {
 			std::string recommendPath = path.empty() ? App::get().GetProject().GetAssetPath() : path;
-			std::string scenePath = Platform::saveFile("Scene File (*.scene)\0 *.scene\0All Files (*.*)\0*.*\0", recommendPath.c_str());
-			if (std::filesystem::exists(scenePath))
-				SaveScene(scenePath, false);
+			std::filesystem::path scenePath = Platform::saveFile("Scene File (*.scene)\0 *.scene\0All Files (*.*)\0*.*\0", recommendPath.c_str());
+			if (scenePath.empty())
+				return;
+			if (!scenePath.has_extension())
+				scenePath += ".scene";
 
+			SaveScene(scenePath.string(), false);
 			return;
 		}
 
-		if (std::filesystem::exists(path)) {
-			m_currentScenePath = path;
-			SceneSerializer ss(m_editorScene.get());
-			ss.Serialze(path);
-			ST_TRACE("Saved Scene");
-			ImGui::InsertNotification({ ImGuiToastType::Info, "Scene Saved", path.c_str() });
+		// The open scene's folder may have been deleted in the asset browser.
+		if (!std::filesystem::is_directory(std::filesystem::path(path).parent_path())) {
+			ImGui::InsertNotification({ ImGuiToastType::Error, "Error Saving Scene", path.c_str() });
+			return;
 		}
-		else {
-			ImGui::InsertNotification({ ImGuiToastType::Error, "Error Saving Scene" });
-		}
+
+		m_currentScenePath = path;
+		SceneSerializer ss(m_editorScene.get());
+		ss.Serialze(path);
+		App::get().GetPrefs().Set("Editor", "Scene", path);
+		ST_TRACE("Saved Scene");
+		ImGui::InsertNotification({ ImGuiToastType::Info, "Scene Saved", path.c_str() });
 	}
 	void MainLayer::OpenScene(const std::string& path) {
 		if (IsRuntime() || !std::filesystem::exists(path))
 			return;
 
-		m_currentScenePath = path;
 		Ref<Scene> newScene = createRef<Scene>();
 		SceneSerializer ss(newScene.get());
 		if (ss.Deserialze(path)) {
+			m_currentScenePath = path;
 			OpenScene(newScene);
 			App::get().GetPrefs().Set("Editor", "Scene", path);
 			ImGui::InsertNotification({ ImGuiToastType::Info, "Loaded Scene: %s", path.c_str()});

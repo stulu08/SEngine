@@ -97,6 +97,9 @@ namespace Editor {
 
 		void OpenScene(Ref<Scene> scene);
 		inline void NewScene() {
+			if (IsRuntime())
+				return;
+			m_currentScenePath.clear();
 			OpenScene(createRef<Scene>());
 		}
 
